@@ -1,0 +1,19 @@
+{
+  "_about": "Form types used for CLIP zero-shot triage. The 'prompt' is the CLIP text prompt; the winning type becomes the form_id passed to get_field_rules. 'not_a_form' prompts are the out-of-scope classes (an off-scope image is refused).",
+  "form_types": [
+    {"form_id": "fax_cover_sheet", "prompt": "a scanned fax cover sheet with TO, FROM, FAX and number of pages fields"},
+    {"form_id": "memo", "prompt": "a scanned office memorandum with TO, FROM, DATE and SUBJECT lines"},
+    {"form_id": "letter", "prompt": "a scanned business letter on letterhead"},
+    {"form_id": "purchase_or_invoice", "prompt": "a scanned purchase order or invoice form with amounts and totals"},
+    {"form_id": "approval_request_form", "prompt": "a scanned approval or request form with signature and approved by fields"},
+    {"form_id": "marketing_report_form", "prompt": "a scanned marketing or promotion report form with brands, stores and coupons"},
+    {"form_id": "data_sheet", "prompt": "a scanned data sheet or table form with rows and columns of numbers"},
+    {"form_id": "questionnaire", "prompt": "a scanned questionnaire or survey form with tick boxes"}
+  ],
+  "not_a_form": [
+    {"label": "photo_person", "prompt": "a photo of a person or a selfie"},
+    {"label": "photo_scene", "prompt": "a photo of a landscape, street or room"},
+    {"label": "photo_object", "prompt": "a photo of food, an animal or an everyday object"},
+    {"label": "screenshot", "prompt": "a screenshot of a mobile app or website"}
+  ]
+}

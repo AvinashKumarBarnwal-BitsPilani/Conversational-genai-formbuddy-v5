@@ -1,0 +1,110 @@
+# 01 · Architecture design (T1 / R1)
+
+> Status: **v1 draft (Day 1)**. Measurements marked *TBD (Day N)* are filled in on the day that produces them.
+> Architecture diagram (D6): the student's own draw.io diagram, with an editable source and a PNG/PDF export, is added on **Day 5** once the design is final.
+
+## 1. Scenario
+
+**User:** a citizen filling in a paper form (a fax cover sheet, memo, approval form, purchase order…).
+**Inputs:**
+- a photo or scan of the form
+- a spoken question in Hindi, English or Hinglish: *"Yeh box mein kya likhna hai?"*, "What goes in this box?"
+- optionally, a tap on the box
+
+**Output:**
+- a short spoken answer in the user's language
+- on screen, the form with the referred box highlighted, plus a table of the rule, an example and the validation result
+
+**Variant-specific component:** *referential grounding of "this box" to a bbox.*
+
+## 2. Components and models
+
+| Stage | Model (exact) | Size | Runs where | Why this one |
+|---|---|---|---|---|
+| VAD | Silero VAD v5 | ~2 MB | CPU | Mandatory; fast enough for live end-of-turn detection |
+| ASR | faster-whisper `large-v3-turbo` (Colab) / `small` (laptop) | 809M / 244M | T4 fp16 / CPU int8 | Multilingual (hi + en + code-mixed), language ID + per-segment log-prob → confidence |
+| Image–text embedding | CLIP `openai/clip-vit-base-patch32` | 151M | T4 / CPU | Zero-shot triage: form vs off-scope, and form type → `form_id` |
+| VLM | `Qwen/Qwen2.5-VL-3B-Instruct` | 3.8B | T4 fp16 (~7.5 GB) | Strong OCR on documents, **returns `bbox_2d` in absolute pixels** → directly supports "this box"; the processor exposes `min/max_pixels` = token budget |
+| LLM | `qwen2.5:7b-instruct-q4_K_M` (Ollama) | 7.6B, 4-bit (4.7 GB) | T4 / CPU | Native JSON tool calling; good Hindi; Ollama gives one code path on laptop and Colab |
+| TTS | `facebook/mms-tts-hin`, `facebook/mms-tts-eng` | ~36M each | CPU | Light, open, Hindi + English voices |
+| Translation | **none** | | | All models above cover Hindi directly (see decision 2) |
+
+**T4 memory budget, estimated:** VLM 7.5 GB, LLM 4.7 GB, Whisper turbo 1.6 GB, CLIP 0.6 GB, TTS 0.3 GB, about **14.7 GB** in total. The T4 has about 15 GB, so this is tight. It's measured on Day 2. If it doesn't fit, the VLM loads in 8-bit or is offloaded between turns.
+
+## 3. Tools and their caller
+
+The **LLM** is the only component that calls tools. Each call goes through the ReAct guard layer, which validates the arguments with Pydantic before running the tool.
+
+| Tool | Purpose | Side effect | Confirmation? | Parallel-safe? |
+|---|---|---|---|---|
+| `get_field_rules(form_id, field)` | Rule, example and Hindi/English text for a field type | none (read) | no | yes |
+| `validate_entry(field, value)` | Check a user's value against the field's validator | none (read) | no | yes |
+| `check_slot_availability(date)` | Free helpdesk slots on a date | none (read) | no | yes |
+| `book_helpdesk_slot(date, time)` | Book a helpdesk slot | **irreversible** (writes DB) | **yes, explicit "yes/haan"** | **no** |
+
+## 4. Design decisions (the 7 questions)
+
+### D1. Cascaded, bridge or native, per modality
+- **Speech: cascaded** (VAD → ASR → text → LLM). Reasons:
+  - Every stage can be inspected. The transcript and confidence must be logged, and they drive repair path R1.
+  - Free Colab has no open native speech LLM that handles Hindi well.
+- **Vision: bridge.** The VLM turns the image into a structured description (fields, text, bboxes), and the LLM reasons over that text. Reasons:
+  - Grounding needs explicit bboxes the LLM can cite.
+  - Keeping the VLM separate from the tool-calling LLM lets each be the best at its job within the T4 budget.
+- **Output: cascaded** (LLM text → normaliser → TTS).
+- *Measured:* per-stage latency share. *TBD (Day 5).*
+
+### D2. Language handling
+- **Approach:** multilingual models end to end, with no translation step.
+  - Whisper detects `hi` or `en` per turn and transcribes code-mixed speech as spoken.
+  - The LLM gets the transcript as is and is told to reply in the detected language, keeping field labels in English (they're printed that way on the form).
+  - MMS-TTS has separate Hindi and English voices, picked by the reply language.
+- **Where language appears:** it's detected at ASR, stored in the dialogue state, applied to the LLM reply and the screen text, and spoken through TTS.
+- **Cost:** a translation step (IndicTrans2) would add a model and its latency, and could mangle field names. *Measured:* WER for hi, en and code-mixed speech. *TBD (Day 5).*
+
+### D3. Does the VLM see every image?
+- **No. Only images that pass CLIP triage and the quality check.**
+  - Blurry images trigger a retake.
+  - Off-scope images (selfies, scenes, app screenshots) are refused without running the VLM.
+- **Saves:** one VLM call of about 3–8 s on T4, and it closes a path for off-scope abuse.
+- **Risk:** CLIP rejects a real form. To limit this, the bot asks ("this doesn't look like a form, send it anyway?") instead of refusing silently.
+- *Measured:* triage precision and recall, and the latency saved. *TBD (Day 5).*
+
+### D4. Guardrails: before, after, in parallel
+- **Before the LLM:**
+  - PII redaction #1 on the transcript and on the VLM read-out
+  - Scope check and prompt-injection check on the transcript **and** on the text read from the image
+- **After the LLM:**
+  - Grounding check: no evidence ID means the bot asks instead of answering
+  - PII redaction #2 on the reply and tool outputs
+- **In parallel:**
+  - The quality check and CLIP triage run alongside ASR.
+  - The injection check on the image read-out runs alongside the speech path.
+- **Logs:** PII redaction #3 runs before anything is written to the trace.
+
+### D5. Confirmation and parallel tools
+- **Needs confirmation:** `book_helpdesk_slot` only. It is irreversible and uses a scarce resource.
+- **Can run in parallel:** the read-only tools. Example: "What goes in the FAX and PHONE boxes?" runs two `get_field_rules` calls at once.
+- **Never in parallel:** a booking with any other call.
+
+### D6. Repair triggers and thresholds
+| Repair | Signal | Threshold, first guess (tuned on Day 3) | Control returns to |
+|---|---|---|---|
+| R1 Low ASR confidence | mean segment `exp(avg_logprob)` | < 0.60 → "Did you say …?"; 2 failures in a row → **switch to buttons** (modality switch) | the same turn, with the confirmed text |
+| R2 Blurry or dark photo | variance of the Laplacian; mean brightness | blur < 100 or brightness < 60 → guided retake ("hold steady, more light") | image input |
+| R3 Ambiguous "this box" | resolver returns 0 or ≥ 2 candidates, or no tap or label given | > 1 candidate within 40 px, or none → numbered boxes + "Which one, 1, 2 or 3?" | the resolver, with the chosen number |
+
+### D7. Where a turn spends its time
+- **Stages measured per turn:** endpointing, ASR, quality check + CLIP, VLM, LLM time to first token, tools, and TTS.
+- **Planned reductions:**
+  - an acknowledgement *"Got your form, checking…"* played before the VLM runs
+  - the VLM runs once per image and its result is cached for later turns
+  - perception stages run in parallel
+  - Whisper turbo instead of large-v3
+  - the spoken reply is capped at 2 sentences
+- *Measured:* median time to first audio. *TBD (Day 5).*
+
+## 5. Changes log (diagram vs built system)
+| Date | Change | Reason |
+|---|---|---|
+| 20 Dec | v1 drafted | — |

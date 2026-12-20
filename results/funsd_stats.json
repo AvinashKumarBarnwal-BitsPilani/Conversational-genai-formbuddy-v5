@@ -1,0 +1,83 @@
+{
+  "source": "FUNSD (local copy at FUNSD_DIR; not redistributed)",
+  "splits": {
+    "train": {
+      "forms": 149,
+      "entities_by_label": {
+        "other": 902,
+        "question": 3266,
+        "answer": 2802,
+        "header": 441
+      },
+      "qa_pairs_total": 3129,
+      "qa_pairs_median_per_form": 16
+    },
+    "test": {
+      "forms": 50,
+      "entities_by_label": {
+        "other": 312,
+        "question": 1077,
+        "answer": 821,
+        "header": 122
+      },
+      "qa_pairs_total": 837,
+      "qa_pairs_median_per_form": 11.5
+    }
+  },
+  "image_sizes_top5": {
+    "754x1000": 65,
+    "762x1000": 58,
+    "802x1000": 12,
+    "771x1000": 8,
+    "777x1000": 8
+  },
+  "field_type_coverage": {
+    "question_entities": 4323,
+    "mapped_to_a_type": 2483,
+    "coverage_pct": 57.4,
+    "by_type": {
+      "unknown": 1840,
+      "person_name": 458,
+      "free_text": 364,
+      "date": 361,
+      "organisation": 289,
+      "choice": 222,
+      "amount": 221,
+      "quantity": 219,
+      "reference_number": 117,
+      "address": 60,
+      "fax": 57,
+      "phone": 48,
+      "signature": 39,
+      "time": 18,
+      "postal_code": 10
+    },
+    "top_unknown_labels": {
+      "field complete": 7,
+      "bright": 6,
+      "compound": 6,
+      "-": 6,
+      "received": 5,
+      "kl": 4,
+      "score": 4,
+      "base": 4,
+      "current bal. available:": 4,
+      "blend": 4,
+      "recasing": 4,
+      "paper": 4,
+      "labels": 4,
+      "closures": 4,
+      "markings": 4,
+      "shipping": 4,
+      "final flavor": 4,
+      "pressure drop": 4,
+      "tobacco blend": 4,
+      "filter production": 4,
+      "making & packing": 4,
+      "reasons:": 4,
+      "scorching:": 4,
+      "hole depth:": 4,
+      "media": 4
+    }
+  }
+}

@@ -1,0 +1,79 @@
+# FormBuddy: Multimodal Form Helper (Hindi + English)
+
+Individual implementation of **BITS Pilani S2-25_PCAMZG517 Conversational Generative AI, Mini Project 2: Multimodal Conversational Chatbot, Variant 5 (FormBuddy Form Helper)**.
+
+| | |
+|---|---|
+| Student | Avinash Kumar Barnwal |
+| Student ID | 2025paml613 |
+| Variant | 5: FormBuddy Form Helper |
+| Languages | **English + Hindi** (code-mixed Hinglish supported) |
+| Dataset | FUNSD (not redistributed, see [licence note](#dataset-and-licence)) |
+| Runtime | Free Google Colab T4 (graded run) · CPU laptop (development) |
+
+## What it does
+A citizen shows FormBuddy a photo of a scanned form and asks by voice, *"Yeh box mein kya likhna hai?"* (What goes in this box?). FormBuddy then:
+
+1. **Hears:** Silero VAD finds the end of the question, and Whisper transcribes it and detects Hindi or English.
+2. **Sees:** CLIP checks that it's a form and which kind. Qwen2.5-VL describes the fields with their bounding boxes.
+3. **Grounds "this box":** it matches the tap, the label name or "this one" to a field bbox, and asks when that's ambiguous.
+4. **Acts:** a Qwen2.5-7B ReAct agent calls `get_field_rules`, `validate_entry`, `check_slot_availability` and `book_helpdesk_slot` (with confirmation).
+5. **Repairs:** low ASR confidence → confirm, then switch to buttons; blurry photo → retake; ambiguous box → numbered choices.
+6. **Replies:** at most two spoken sentences in the user's language (MMS-TTS), plus the form with the box marked and a details table.
+
+## Documentation
+| # | Doc | Covers | Status |
+|---|---|---|---|
+| 00 | [Setup, dataset and tool data](docs/00-setup-and-data.md) | install, FUNSD, field taxonomy, mock tool DB | ✅ Day 1 |
+| 01 | [Architecture design](docs/01-architecture.md) | T1 / R1: models, data flow, tools, guardrails, language, repairs, 7 design decisions | 🟡 v1 Day 1 |
+| 02 | Perception pipeline | T2 / R2: VAD, ASR, CLIP triage, VLM | ⬜ Day 2 |
+| 03 | LLM core, tools and ReAct | T3 / R3 | ⬜ Day 3 |
+| 04 | Grounding and repair | T4 / R4 | ⬜ Day 3 |
+| 05 | Multimodal response | T5 / R5 | ⬜ Day 4 |
+| 06 | Responsible-AI guardrails | T6 / R6 | ⬜ Day 4 |
+| 07 | Evaluation | T7 / R7 | ⬜ Day 5 |
+| 08 | Submission (report, demo, notebook) | T8 / R8 | ⬜ Day 5 |
+
+## Model stack (all open-weight)
+| Role | Model |
+|---|---|
+| LLM | Qwen2.5-7B-Instruct, Q4_K_M via Ollama |
+| VLM | Qwen/Qwen2.5-VL-3B-Instruct |
+| Image–text embedding | openai/clip-vit-base-patch32 |
+| ASR | faster-whisper large-v3-turbo (Colab) / small (laptop) |
+| VAD | Silero VAD v5 |
+| TTS | facebook/mms-tts-hin, facebook/mms-tts-eng |
+
+Exact versions and revisions are pinned in [`requirements.txt`](requirements.txt) and [`configs/models.yaml`](configs/models.yaml).
+
+## Quick start (laptop)
+```bash
+python -m venv .venv && .venv\Scripts\activate     # Windows (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements.txt && pip install -e .
+copy .env.example .env                              # set FUNSD_DIR to your FUNSD download
+python scripts/build_tool_data.py
+pytest -q
+```
+The Colab notebook (`notebooks/`) is added on Day 5.
+
+## Repository layout
+```
+configs/        model stack per profile (laptop / colab) + repair thresholds
+data/tool_db/   mock tool data: field rules (en+hi), form types, helpdesk slots (built)
+data/audio/     recording script (raw recordings are not committed)
+docs/           one doc per task (architecture diagram D6 added on Day 5)
+scripts/        data / tool-DB builders, evaluation runners
+src/formbuddy/  package: data/, tools/ (perception/, agent/, guardrails/, response/ added day by day)
+tests/          pytest unit tests
+results/        measured outputs (JSON/CSV) quoted in the docs and report
+```
+
+## Dataset and licence
+FUNSD: G. Jaume, H. K. Ekenel, J.-P. Thiran, *FUNSD: A Dataset for Form Understanding in Noisy Scanned Documents*, ICDAR-OST 2019 ([site](https://guillaumejaume.github.io/FUNSD/)).
+- **Terms:** FUNSD may be used *solely for non-commercial, research and educational purposes*, and its images are under copyright.
+- **What this means here:** the repo does not include FUNSD. Only derived statistics and hand-written tool data are committed.
+
+The mock tool data (field rules, helpdesk slots) was written for this project. No real personal data is used. Voice recordings are the author's own, made with consent, and are kept out of the public repo.
+
+## Credits
+Course material of PCAMZG517 (Sessions 7, 8, 10). Every model, library and code source used is cited in the report and in the relevant doc.

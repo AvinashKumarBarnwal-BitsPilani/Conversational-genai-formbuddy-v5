@@ -1,0 +1,413 @@
+{
+  "_about": "FormBuddy field-rule store (mock tool data for get_field_rules / validate_entry). Each field type has: keywords used to map a raw form label to the type (matched in priority order, first hit wins), a plain-language rule in English and Hindi, an example, and a validator spec. Built by hand from the most frequent FUNSD question labels (see results/funsd_stats.json for coverage).",
+  "version": "1.0",
+  "field_types": [
+    {
+      "type": "signature",
+      "name_en": "Signature",
+      "name_hi": "हस्ताक्षर",
+      "keywords": [
+        "signature",
+        "signed",
+        "sign here"
+      ],
+      "rule_en": "Sign by hand with your usual signature. Do not type or print your name here.",
+      "rule_hi": "यहाँ अपने सामान्य हस्ताक्षर हाथ से करें। नाम टाइप या प्रिंट न करें।",
+      "example": "(handwritten signature)",
+      "validator": {
+        "kind": "not_typed"
+      }
+    },
+    {
+      "type": "email",
+      "name_en": "Email address",
+      "name_hi": "ईमेल पता",
+      "keywords": [
+        "email",
+        "e-mail",
+        "e mail"
+      ],
+      "rule_en": "Write one email address in the form name@domain.",
+      "rule_hi": "एक ईमेल पता name@domain के रूप में लिखें।",
+      "example": "asha.k@example.com",
+      "validator": {
+        "kind": "regex",
+        "pattern": "^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$"
+      }
+    },
+    {
+      "type": "fax",
+      "name_en": "Fax number",
+      "name_hi": "फ़ैक्स नंबर",
+      "keywords": [
+        "fax"
+      ],
+      "rule_en": "Write the fax number with its area code, digits only, separated by spaces or hyphens.",
+      "rule_hi": "एरिया कोड के साथ फ़ैक्स नंबर लिखें, केवल अंक, बीच में स्पेस या हाइफ़न।",
+      "example": "(336) 335-7392",
+      "validator": {
+        "kind": "phone",
+        "min_digits": 7,
+        "max_digits": 13
+      }
+    },
+    {
+      "type": "phone",
+      "name_en": "Phone number",
+      "name_hi": "फ़ोन नंबर",
+      "keywords": [
+        "phone",
+        "telephone",
+        "tel",
+        "mobile",
+        "contact no"
+      ],
+      "rule_en": "Write a phone number with its area or country code. Use digits only, 7 to 13 of them.",
+      "rule_hi": "एरिया या देश कोड के साथ फ़ोन नंबर लिखें। केवल अंक, 7 से 13 तक।",
+      "example": "(336) 335-7363",
+      "validator": {
+        "kind": "phone",
+        "min_digits": 7,
+        "max_digits": 13
+      }
+    },
+    {
+      "type": "date",
+      "name_en": "Date",
+      "name_hi": "दिनांक",
+      "keywords": [
+        "date",
+        "dated",
+        "expiration",
+        "expiry",
+        "issue date",
+        "deadline",
+        "due"
+      ],
+      "rule_en": "Write a real calendar date as DD/MM/YYYY, for example the day you fill in the form unless the label says otherwise.",
+      "rule_hi": "असली तारीख DD/MM/YYYY के रूप में लिखें, जैसे फ़ॉर्म भरने का दिन, जब तक लेबल कुछ और न कहे।",
+      "example": "24/12/2026",
+      "validator": {
+        "kind": "date",
+        "formats": [
+          "%d/%m/%Y",
+          "%d-%m-%Y",
+          "%d.%m.%Y",
+          "%d/%m/%y",
+          "%m/%d/%y",
+          "%Y-%m-%d"
+        ]
+      }
+    },
+    {
+      "type": "time",
+      "name_en": "Time",
+      "name_hi": "समय",
+      "keywords": [
+        "time",
+        "hour"
+      ],
+      "rule_en": "Write the time as HH:MM, in 24-hour form or with AM/PM.",
+      "rule_hi": "समय HH:MM के रूप में लिखें, 24 घंटे वाला या AM/PM के साथ।",
+      "example": "17:46",
+      "validator": {
+        "kind": "regex",
+        "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d(\\s?(am|pm|AM|PM))?$"
+      }
+    },
+    {
+      "type": "postal_code",
+      "name_en": "PIN / ZIP code",
+      "name_hi": "पिन कोड",
+      "keywords": [
+        "zip",
+        "pin code",
+        "pincode",
+        "postal"
+      ],
+      "rule_en": "Write the postal code: a 6-digit Indian PIN or a 5-digit US ZIP code.",
+      "rule_hi": "डाक कोड लिखें: 6 अंकों का भारतीय पिन या 5 अंकों का अमेरिकी ZIP कोड।",
+      "example": "560001",
+      "validator": {
+        "kind": "regex",
+        "pattern": "^(\\d{6}|\\d{5}(-\\d{4})?)$"
+      }
+    },
+    {
+      "type": "address",
+      "name_en": "Address",
+      "name_hi": "पता",
+      "keywords": [
+        "address",
+        "street",
+        "city",
+        "state",
+        "location"
+      ],
+      "rule_en": "Write the postal address: house or office, street, city, state. Put the PIN or ZIP in its own box if there is one.",
+      "rule_hi": "डाक पता लिखें: मकान या ऑफ़िस, गली, शहर, राज्य। पिन के लिए अलग बॉक्स हो तो उसमें लिखें।",
+      "example": "30 East Broad Street, Columbus, Ohio",
+      "validator": {
+        "kind": "text",
+        "min_len": 3,
+        "max_len": 200
+      }
+    },
+    {
+      "type": "amount",
+      "name_en": "Amount / money",
+      "name_hi": "राशि",
+      "keywords": [
+        "amount",
+        "cost",
+        "price",
+        "value",
+        "total",
+        "budget",
+        "fee",
+        "payment",
+        "$",
+        "rs",
+        "inr",
+        "balance",
+        "expense",
+        "capital",
+        "revenue",
+        "sales"
+      ],
+      "rule_en": "Write the amount in figures with its currency. Do not leave it blank. Write 0 if nothing applies.",
+      "rule_hi": "राशि अंकों में मुद्रा के साथ लिखें। खाली न छोड़ें, लागू न हो तो 0 लिखें।",
+      "example": "₹2,500.00",
+      "validator": {
+        "kind": "amount",
+        "min": 0,
+        "max": 100000000
+      }
+    },
+    {
+      "type": "quantity",
+      "name_en": "Number / quantity",
+      "name_hi": "संख्या",
+      "keywords": [
+        "number of",
+        "no of",
+        "no. of",
+        "pages",
+        "quantity",
+        "qty",
+        "volume",
+        "count",
+        "stores",
+        "circulation",
+        "weight",
+        "units",
+        "reps",
+        "length",
+        "circumference",
+        "cartons",
+        "size",
+        "height",
+        "width",
+        "percentage",
+        "percent",
+        "%"
+      ],
+      "rule_en": "Write a whole number only, without units unless the label asks for them.",
+      "rule_hi": "केवल पूर्ण संख्या लिखें; इकाई तभी जब लेबल माँगे।",
+      "example": "3",
+      "validator": {
+        "kind": "integer",
+        "min": 0,
+        "max": 10000000
+      }
+    },
+    {
+      "type": "reference_number",
+      "name_en": "Reference / ID number",
+      "name_hi": "संदर्भ संख्या",
+      "keywords": [
+        "project no",
+        "account no",
+        "account number",
+        "ref",
+        "code",
+        "id",
+        "number",
+        "file"
+      ],
+      "rule_en": "Copy the reference or ID number exactly as it appears on your document. Letters, digits and hyphens are allowed.",
+      "rule_hi": "संदर्भ या आईडी नंबर अपने दस्तावेज़ से हूबहू लिखें। अक्षर, अंक और हाइफ़न चलेंगे।",
+      "example": "PRJ-1029",
+      "validator": {
+        "kind": "regex",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9 /_-]{0,29}$"
+      }
+    },
+    {
+      "type": "organisation",
+      "name_en": "Company / organisation",
+      "name_hi": "संस्था / कंपनी",
+      "keywords": [
+        "company",
+        "organisation",
+        "organization",
+        "firm",
+        "supplier",
+        "vendor",
+        "agency",
+        "manufacturer",
+        "brand",
+        "account",
+        "division",
+        "department",
+        "dept",
+        "client",
+        "customer",
+        "affiliation",
+        "office",
+        "institution",
+        "lab",
+        "laboratory"
+      ],
+      "rule_en": "Write the full registered name of the company, department or organisation. Avoid abbreviations unless the form uses them.",
+      "rule_hi": "कंपनी, विभाग या संस्था का पूरा पंजीकृत नाम लिखें। संक्षिप्त नाम तभी जब फ़ॉर्म में हो।",
+      "example": "R.J. Reynolds Tobacco Company",
+      "validator": {
+        "kind": "text",
+        "min_len": 2,
+        "max_len": 120
+      }
+    },
+    {
+      "type": "person_name",
+      "name_en": "Person name",
+      "name_hi": "व्यक्ति का नाम",
+      "keywords": [
+        "name",
+        "approved by",
+        "prepared by",
+        "submitted by",
+        "requested by",
+        "authorized by",
+        "initiator",
+        "attention",
+        "attn",
+        "contact",
+        "from",
+        "to",
+        "cc",
+        "sender",
+        "recipient",
+        "manager",
+        "reported by",
+        "by",
+        "speaker",
+        "author",
+        "received by"
+      ],
+      "rule_en": "Write the person's full name in capital letters: first name, then surname.",
+      "rule_hi": "व्यक्ति का पूरा नाम बड़े अक्षरों में लिखें: पहला नाम, फिर उपनाम।",
+      "example": "ASHA KUMARI",
+      "validator": {
+        "kind": "name",
+        "min_len": 2,
+        "max_len": 80
+      }
+    },
+    {
+      "type": "choice",
+      "name_en": "Tick box / choice",
+      "name_hi": "विकल्प (टिक बॉक्स)",
+      "keywords": [
+        "yes",
+        "no",
+        "full",
+        "partial",
+        "fair",
+        "good",
+        "excellent",
+        "poor",
+        "original",
+        "revised",
+        "male",
+        "female"
+      ],
+      "rule_en": "Tick only one option that applies. Do not write text in a tick box.",
+      "rule_hi": "जो लागू हो, केवल उसी एक विकल्प पर टिक करें। टिक बॉक्स में कुछ लिखें नहीं।",
+      "example": "✓",
+      "validator": {
+        "kind": "choice",
+        "allowed": [
+          "✓",
+          "x",
+          "X",
+          "yes",
+          "no",
+          "tick",
+          "checked"
+        ]
+      }
+    },
+    {
+      "type": "free_text",
+      "name_en": "Description / remarks",
+      "name_hi": "विवरण / टिप्पणी",
+      "keywords": [
+        "subject",
+        "re",
+        "description",
+        "comments",
+        "remarks",
+        "notes",
+        "note",
+        "instructions",
+        "purpose",
+        "reason",
+        "objective",
+        "product",
+        "title",
+        "distribution",
+        "project",
+        "message",
+        "position",
+        "other",
+        "source",
+        "color",
+        "colour",
+        "marketing",
+        "area",
+        "category",
+        "type",
+        "method",
+        "results"
+      ],
+      "rule_en": "Write a short, clear description in one or two lines. Leave out personal ID numbers.",
+      "rule_hi": "एक या दो पंक्तियों में छोटा, साफ़ विवरण लिखें। निजी आईडी नंबर न लिखें।",
+      "example": "Quarterly promotion results for review",
+      "validator": {
+        "kind": "text",
+        "min_len": 2,
+        "max_len": 300
+      }
+    }
+  ],
+  "unknown": {
+    "type": "unknown",
+    "name_en": "Unrecognised field",
+    "name_hi": "अज्ञात फ़ील्ड",
+    "rule_en": "I don't have a rule for this field. I will ask the user what the label says, or offer a helpdesk slot.",
+    "rule_hi": "इस फ़ील्ड का नियम मेरे पास नहीं है। मैं उपयोगकर्ता से लेबल पूछूँगा या हेल्पडेस्क स्लॉट दूँगा।"
+  },
+  "form_overrides": {
+    "fax_cover_sheet": {
+      "quantity": "Count all pages including this cover sheet.",
+      "person_name": "TO = the person receiving the fax; FROM / SENDER = you."
+    },
+    "memo": {
+      "person_name": "TO / CC = recipients; FROM = the author of the memo."
+    },
+    "purchase_or_invoice": {
+      "amount": "The total must equal the sum of the line items."
+    }
+  }
+}
