@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "formbuddy"
+version = "0.1.0"
+description = "FormBuddy: multimodal (voice + scanned form) conversational form helper, Hindi + English. BITS PCAMZG517 Mini Project 2, Variant 5."
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

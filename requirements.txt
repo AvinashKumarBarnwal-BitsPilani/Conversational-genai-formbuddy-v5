@@ -1,0 +1,35 @@
+# FormBuddy: pinned Python dependencies.
+# The list grows day by day; each package says WHY it is needed.
+# Install:  pip install -r requirements.txt && pip install -e .
+
+# ---------------------------------------------------------------- Day 1 · data, tool data, tests
+pydantic==2.14.4        # Strict data models. Day 3: every tool argument is validated with Pydantic before the tool runs (assignment T3 rule)
+PyYAML==6.0.5           # Reads configs/models.yaml (model names per profile laptop/colab, repair thresholds)
+pillow==13.0.0          # Opens form images (sizes, crops, drawing the bbox on the "marked image" reply)
+RapidFuzz==4.0.1        # Fast fuzzy string matching: "DATE wala box" -> the DATE field label on the form (resolving "this box")
+python-dotenv==1.2.4    # Loads local settings from .env (FUNSD_DIR, FORMBUDDY_PROFILE, OLLAMA_HOST) without hard-coding paths
+pytest==9.2.0           # Unit tests (pytest -q)
+
+# ---------------------------------------------------------------- Day 2 · perception (planned; pinned when installed)
+# torch                 # Deep-learning runtime under Silero VAD, CLIP, Qwen2.5-VL and MMS-TTS (CPU build on laptop, CUDA on Colab)
+# transformers          # Loads Qwen2.5-VL (VLM), CLIP and MMS-TTS with each model's own processor/tokenizer
+# accelerate            # Places the VLM on GPU/CPU automatically (device_map) to fit the T4's memory
+# faster-whisper        # Whisper ASR on CTranslate2: fast on CPU (int8) and T4 (fp16); gives language id + confidence
+# av                    # PyAV: decodes .m4a/.mp3/.wav (bundles ffmpeg, so no system ffmpeg install is needed)
+# silero-vad            # Voice activity detection: where speech starts/ends (end-of-turn, barge-in)
+# soundfile             # Reads/writes WAV files (TTS output, resampled clips)
+# opencv-python-headless  # Image-quality checks: blur (variance of Laplacian), brightness
+# qwen-vl-utils         # Helper from the Qwen team to pack images into Qwen2.5-VL's input format (pixel budget)
+
+# ---------------------------------------------------------------- Day 3 · LLM, tools, ReAct (planned)
+# ollama                # Python client for the local Ollama server running Qwen2.5-7B-Instruct (chat + tool calls)
+
+# ---------------------------------------------------------------- Day 4 · response, guardrails, UI (planned)
+# num2words             # Numbers/dates/currency -> words in Hindi and English, so TTS reads "25" as "पच्चीस" / "twenty-five"
+# presidio-analyzer     # PII detection (names, phone numbers, emails) in transcripts, VLM output, tool output, logs
+# presidio-anonymizer   # Replaces detected PII with placeholders before anything is stored or shown
+# gradio                # Basic web UI: mic recording, image upload/tap, chat, audio reply, marked image
+
+# ---------------------------------------------------------------- Day 5 · evaluation (planned)
+# jiwer                 # Word error rate (WER) for ASR, per language group (hi / en / code-mixed)
+# numpy                 # Bootstrap 95% confidence intervals for the configuration comparison

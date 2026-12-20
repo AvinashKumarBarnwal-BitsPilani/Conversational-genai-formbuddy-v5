@@ -1,0 +1,58 @@
+# Model stack per runtime profile. All models are open-weight (assignment rule).
+# "colab" is the graded profile (free Colab T4, about 15 GB VRAM).
+# "laptop" is a CPU development profile (no CUDA) with smaller variants of the same families.
+# Exact revisions are pinned on Day 2, once each model has been downloaded and tested.
+
+languages:
+  primary: en
+  second: hi            # Hindi: chosen second language
+  code_mixed: true      # Hinglish handled by multilingual models end to end (no translation step)
+
+profiles:
+  colab:
+    llm:
+      backend: ollama
+      model: qwen2.5:7b-instruct-q4_K_M      # Qwen2.5-7B-Instruct, 4-bit
+    vlm:
+      backend: transformers
+      model: Qwen/Qwen2.5-VL-3B-Instruct
+      dtype: float16
+      max_pixels: 1003520                    # 1280 visual tokens x 28x28 px: token budget per image/tile
+    embedding:
+      model: openai/clip-vit-base-patch32
+    asr:
+      backend: faster-whisper
+      model: large-v3-turbo
+      compute_type: float16
+    vad:
+      model: silero-vad
+    tts:
+      hi: facebook/mms-tts-hin
+      en: facebook/mms-tts-eng
+
+  laptop:
+    llm:
+      backend: ollama
+      model: qwen2.5:7b-instruct-q4_K_M
+    vlm:
+      backend: transformers
+      model: Qwen/Qwen2.5-VL-3B-Instruct
+      dtype: bfloat16
+      max_pixels: 501760                     # 640 visual tokens: smaller budget on CPU
+    embedding:
+      model: openai/clip-vit-base-patch32
+    asr:
+      backend: faster-whisper
+      model: small
+      compute_type: int8
+    vad:
+      model: silero-vad
+    tts:
+      hi: facebook/mms-tts-hin
+      en: facebook/mms-tts-eng
+
+thresholds:                # first guesses; tuned and justified with measurements on Day 3
+  asr_confidence_confirm: 0.60   # below this → "Did you say …?"
+  asr_failures_to_buttons: 2     # repeated failures → switch to button input
+  blur_laplacian_min: 100.0      # below this → guided retake
+  clip_form_min_prob: 0.50       # below this → "this doesn't look like a form"

@@ -1,0 +1,5 @@
+# Normalise line endings so files behave the same on Windows and on Colab (Linux)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.sqlite binary
