@@ -52,3 +52,55 @@ def profile() -> dict:
 def thresholds() -> dict:
     """Repair-path thresholds (ASR confidence, blur, CLIP probability) from configs/models.yaml."""
     return models_config()["thresholds"]
+
+
+def languages() -> dict:
+    """Supported languages block from configs/models.yaml (primary en, second hi)."""
+    return models_config()["languages"]
+
+
+@lru_cache(maxsize=1)
+def pinned_revisions() -> dict[str, str]:
+    """{hf_repo: commit_sha} written by scripts/download_models.py; empty if not downloaded yet."""
+    p = CONFIG_DIR / "model_revisions.json"
+    if not p.exists():
+        return {}
+    import json
+
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+# Files each loader needs. Skips duplicate TF/Flax/PyTorch-.bin weights in Transformers repos;
+# faster-whisper (CTranslate2) repos keep their weights in model.bin, so those get "*.bin".
+_HF_PATTERNS = ["*.json", "*.safetensors", "*.txt", "*.model", "tokenizer*", "merges.txt", "vocab*"]
+
+
+# Repos that ship weights only as PyTorch .bin (no safetensors) at the pinned revision.
+_BIN_WEIGHTS = {"openai/clip-vit-base-patch32": "pytorch_model.bin", "openai/clip-vit-large-patch14": "pytorch_model.bin"}
+
+
+def hf_patterns(repo: str) -> list[str]:
+    """allow_patterns for one repo. Download and load MUST use the same list, or the cache counts as incomplete."""
+    if "whisper" in repo.lower():
+        return _HF_PATTERNS + ["*.bin"]
+    if repo in _BIN_WEIGHTS:
+        return _HF_PATTERNS + [_BIN_WEIGHTS[repo]]
+    return list(_HF_PATTERNS)
+
+
+def hf_snapshot(repo: str) -> str:
+    """Local folder of a Hugging Face repo at its pinned revision (downloads only the needed files if missing)."""
+    from huggingface_hub import snapshot_download
+
+    rev = pinned_revisions().get(repo)
+    try:
+        return snapshot_download(repo, revision=rev, allow_patterns=hf_patterns(repo), local_files_only=True)
+    except Exception:  # not cached yet -> fetch it once
+        return snapshot_download(repo, revision=rev, allow_patterns=hf_patterns(repo))
+
+
+def device() -> str:
+    """'cuda' when a GPU is visible (Colab T4), otherwise 'cpu' (laptop)."""
+    import torch
+
+    return "cuda" if torch.cuda.is_available() else "cpu"

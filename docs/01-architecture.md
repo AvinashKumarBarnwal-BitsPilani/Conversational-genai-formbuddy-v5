@@ -25,6 +25,7 @@
 | ASR | faster-whisper `large-v3-turbo` (Colab) / `small` (laptop) | 809M / 244M | T4 fp16 / CPU int8 | Multilingual (hi + en + code-mixed), language ID + per-segment log-prob → confidence |
 | Image–text embedding | CLIP `openai/clip-vit-base-patch32` | 151M | T4 / CPU | Zero-shot triage: form vs off-scope, and form type → `form_id` |
 | VLM | `Qwen/Qwen2.5-VL-3B-Instruct` | 3.8B | T4 fp16 (~7.5 GB) | Strong OCR on documents, **returns `bbox_2d` in absolute pixels** → directly supports "this box"; the processor exposes `min/max_pixels` = token budget |
+| OCR (grounding aid) | RapidOCR 1.4.4 (PaddleOCR det+rec, ONNX) | ~15 MB | CPU | Pixel-exact text-line boxes. The VLM's labels are snapped to them, and they're the independent read-out for the image-injection check (Day 4). Added on Day 2, see §5 |
 | LLM | `qwen2.5:7b-instruct-q4_K_M` (Ollama) | 7.6B, 4-bit (4.7 GB) | T4 / CPU | Native JSON tool calling; good Hindi; Ollama gives one code path on laptop and Colab |
 | TTS | `facebook/mms-tts-hin`, `facebook/mms-tts-eng` | ~36M each | CPU | Light, open, Hindi + English voices |
 | Translation | **none** | | | All models above cover Hindi directly (see decision 2) |
@@ -108,3 +109,4 @@ The **LLM** is the only component that calls tools. Each call goes through the R
 | Date | Change | Reason |
 |---|---|---|
 | 20 Dec | v1 drafted | — |
+| 20 Dec | **Hybrid grounding: VLM reads, OCR locates** (VLM box kept as fallback); laptop VLM budget raised from 640 to 1280 tokens | Measured on Day 2: at 640 tokens the 3B model's boxes drift 30–90 px (IoU ≈ 0) while its reading stays perfect. At 1280 tokens its boxes land within ~3 px, but it lists only some labels. OCR found 47/47 labels in 2–3 s. Details: [02-perception.md](02-perception.md) |

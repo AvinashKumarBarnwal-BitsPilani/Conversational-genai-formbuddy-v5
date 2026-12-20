@@ -26,7 +26,7 @@ A citizen shows FormBuddy a photo of a scanned form and asks by voice, *"Yeh box
 |---|---|---|---|
 | 00 | [Setup, dataset and tool data](docs/00-setup-and-data.md) | install, FUNSD, field taxonomy, mock tool DB | ✅ Day 1 |
 | 01 | [Architecture design](docs/01-architecture.md) | T1 / R1: models, data flow, tools, guardrails, language, repairs, 7 design decisions | 🟡 v1 Day 1 |
-| 02 | Perception pipeline | T2 / R2: VAD, ASR, CLIP triage, VLM | ⬜ Day 2 |
+| 02 | [Perception pipeline](docs/02-perception.md) | T2 / R2: VAD, ASR, image quality, CLIP triage, OCR + VLM, trace log | ✅ Day 2 |
 | 03 | LLM core, tools and ReAct | T3 / R3 | ⬜ Day 3 |
 | 04 | Grounding and repair | T4 / R4 | ⬜ Day 3 |
 | 05 | Multimodal response | T5 / R5 | ⬜ Day 4 |
@@ -40,11 +40,12 @@ A citizen shows FormBuddy a photo of a scanned form and asks by voice, *"Yeh box
 | LLM | Qwen2.5-7B-Instruct, Q4_K_M via Ollama |
 | VLM | Qwen/Qwen2.5-VL-3B-Instruct |
 | Image–text embedding | openai/clip-vit-base-patch32 |
+| OCR (grounding aid) | RapidOCR (PaddleOCR models on ONNX Runtime) |
 | ASR | faster-whisper large-v3-turbo (Colab) / small (laptop) |
 | VAD | Silero VAD v5 |
 | TTS | facebook/mms-tts-hin, facebook/mms-tts-eng |
 
-Exact versions and revisions are pinned in [`requirements.txt`](requirements.txt) and [`configs/models.yaml`](configs/models.yaml).
+Exact versions and revisions are pinned in [`requirements.txt`](requirements.txt), [`configs/models.yaml`](configs/models.yaml) and [`configs/model_revisions.json`](configs/model_revisions.json) (commit hash of every Hugging Face model).
 
 ## Quick start (laptop)
 ```bash
@@ -52,6 +53,7 @@ python -m venv .venv && .venv\Scripts\activate     # Windows (macOS/Linux: sourc
 pip install -r requirements.txt && pip install -e .
 copy .env.example .env                              # set FUNSD_DIR to your FUNSD download
 python scripts/build_tool_data.py
+python scripts/download_models.py   # ~9.5 GB, set HF_HOME in .env to choose the drive
 pytest -q
 ```
 The Colab notebook (`notebooks/`) is added on Day 5.
@@ -63,7 +65,7 @@ data/tool_db/   mock tool data: field rules (en+hi), form types, helpdesk slots 
 data/audio/     recording script (raw recordings are not committed)
 docs/           one doc per task (architecture diagram D6 added on Day 5)
 scripts/        data / tool-DB builders, evaluation runners
-src/formbuddy/  package: data/, tools/ (perception/, agent/, guardrails/, response/ added day by day)
+src/formbuddy/  package: data/, tools/, perception/, pipeline.py, trace.py (agent/, guardrails/, response/ added day by day)
 tests/          pytest unit tests
 results/        measured outputs (JSON/CSV) quoted in the docs and report
 ```

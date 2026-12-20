@@ -21,6 +21,10 @@ dataset/
 # Generated at runtime (rebuilt by scripts/build_tool_data.py)
 data/tool_db/helpdesk.sqlite
 
+# Dev traces and detailed eval dumps contain form text (names, phone numbers): local only until
+# Day 4 redaction; the final PII-redacted trace for D4 is exported to eval/ on Day 5.
+logs/
+
 # Model caches
 .cache/
 models/

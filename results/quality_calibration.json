@@ -1,0 +1,63 @@
+{
+  "thresholds": {
+    "asr_confidence_confirm": 0.6,
+    "asr_failures_to_buttons": 2,
+    "blur_laplacian_min": 100.0,
+    "brightness_min": 60,
+    "brightness_max": 250,
+    "clip_form_min_prob": 0.8,
+    "code_mixed_min_prob": 0.2
+  },
+  "n_forms": 50,
+  "results": {
+    "sharp (original)": {
+      "blur_p5": 868.4,
+      "blur_median": 1899.7,
+      "brightness_median": 242.4,
+      "flagged": 0,
+      "flag_rate": 0.0
+    },
+    "blur r=0.8": {
+      "blur_p5": 109.8,
+      "blur_median": 279.2,
+      "brightness_median": 242.7,
+      "flagged": 3,
+      "flag_rate": 0.06
+    },
+    "blur r=1.0": {
+      "blur_p5": 42.5,
+      "blur_median": 106.1,
+      "brightness_median": 242.6,
+      "flagged": 21,
+      "flag_rate": 0.42
+    },
+    "blur r=1.5": {
+      "blur_p5": 6.4,
+      "blur_median": 16.8,
+      "brightness_median": 242.7,
+      "flagged": 50,
+      "flag_rate": 1.0
+    },
+    "blur r=3": {
+      "blur_p5": 0.7,
+      "blur_median": 1.4,
+      "brightness_median": 242.7,
+      "flagged": 50,
+      "flag_rate": 1.0
+    },
+    "dark x0.35": {
+      "blur_p5": 111.7,
+      "blur_median": 243.7,
+      "brightness_median": 84.7,
+      "flagged": 3,
+      "flag_rate": 0.06
+    },
+    "dark x0.20": {
+      "blur_p5": 36.7,
+      "blur_median": 79.9,
+      "brightness_median": 48.5,
+      "flagged": 50,
+      "flag_rate": 1.0
+    }
+  }
+}
