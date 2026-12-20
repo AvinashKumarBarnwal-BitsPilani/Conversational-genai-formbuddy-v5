@@ -1,0 +1,40 @@
+# Personal progress tracker (local only)
+AK-progress-tracker.md
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# FUNSD dataset: non-commercial licence, images under copyright -> never redistribute
+data/funsd/
+dataset/
+*.zip
+
+# Generated at runtime (rebuilt by scripts/build_tool_data.py)
+data/tool_db/helpdesk.sqlite
+
+# Model caches
+.cache/
+models/
+
+# Raw user voice recordings stay local (consent / privacy)
+data/audio/raw/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Internal-only learning material (generated diagrams + explainer). Kept local.
+# The submitted architecture diagram (D6) will be the student's own draw.io diagram, added on Day 5.
+docs/diagram/
+docs/code-flow.md
+scripts/render_diagrams.py
