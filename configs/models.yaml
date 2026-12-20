@@ -38,7 +38,7 @@ profiles:
       backend: transformers
       model: Qwen/Qwen2.5-VL-3B-Instruct
       dtype: bfloat16
-      max_pixels: 501760                     # 640 visual tokens: smaller budget on CPU
+      max_pixels: 1003520                    # 1280 tokens, same as Colab: at 640 tokens the 3B model's boxes drift 30-90 px (Day 2 test)
     embedding:
       model: openai/clip-vit-base-patch32
     asr:
@@ -54,5 +54,18 @@ profiles:
 thresholds:                # first guesses; tuned and justified with measurements on Day 3
   asr_confidence_confirm: 0.60   # below this → "Did you say …?"
   asr_failures_to_buttons: 2     # repeated failures → switch to button input
-  blur_laplacian_min: 100.0      # below this → guided retake
-  clip_form_min_prob: 0.50       # below this → "this doesn't look like a form"
+  blur_laplacian_min: 100.0      # below this → guided retake (measured on a 1000-px-wide grey copy)
+  brightness_min: 60             # mean grey level 0-255; below → "too dark, more light"
+  brightness_max: 250            # above → washed out / glare
+  clip_form_min_prob: 0.80       # below → "this doesn't look like a form" (calibrated: forms ≥0.994, photos ≤0.684; see results/triage_calibration.json)
+  code_mixed_min_prob: 0.20      # Whisper gives the 2nd of hi/en at least this prob → mark turn as code-mixed
+
+vad:                         # Silero VAD settings (16 kHz)
+  threshold: 0.5               # speech probability per 32 ms frame
+  min_silence_ms: 600          # silence this long after speech = end of turn (endpointing)
+  speech_pad_ms: 200           # keep a little audio around each speech segment for ASR
+
+vlm:
+  max_new_tokens: 1024         # enough for ~30 fields as JSON
+  tile_overlap: 0.10           # overlap between tiles when a big photo is split
+  tile_when_pixels_over: 2.0   # tile if the image has more than 2x max_pixels (else just resize)

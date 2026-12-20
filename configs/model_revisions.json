@@ -1,0 +1,8 @@
+{
+  "Qwen/Qwen2.5-VL-3B-Instruct": "66285546d2b821cf421d4f5eb2576359d3770cd3",
+  "Systran/faster-whisper-small": "536b0662742c02347bc0e980a01041f333bce120",
+  "facebook/mms-tts-eng": "c71de0fe7204c83f1c10820a7d696d0b450048ba",
+  "facebook/mms-tts-hin": "1d83b223ec78e30b944f7d96bd117eb3d7023303",
+  "mobiuslabsgmbh/faster-whisper-large-v3-turbo": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+  "openai/clip-vit-base-patch32": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268"
+}

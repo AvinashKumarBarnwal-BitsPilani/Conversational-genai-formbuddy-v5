@@ -10,16 +10,28 @@ RapidFuzz==4.0.1        # Fast fuzzy string matching: "DATE wala box" -> the DAT
 python-dotenv==1.2.4    # Loads local settings from .env (FUNSD_DIR, FORMBUDDY_PROFILE, OLLAMA_HOST) without hard-coding paths
 pytest==9.2.0           # Unit tests (pytest -q)
 
-# ---------------------------------------------------------------- Day 2 · perception (planned; pinned when installed)
-# torch                 # Deep-learning runtime under Silero VAD, CLIP, Qwen2.5-VL and MMS-TTS (CPU build on laptop, CUDA on Colab)
-# transformers          # Loads Qwen2.5-VL (VLM), CLIP and MMS-TTS with each model's own processor/tokenizer
-# accelerate            # Places the VLM on GPU/CPU automatically (device_map) to fit the T4's memory
-# faster-whisper        # Whisper ASR on CTranslate2: fast on CPU (int8) and T4 (fp16); gives language id + confidence
-# av                    # PyAV: decodes .m4a/.mp3/.wav (bundles ffmpeg, so no system ffmpeg install is needed)
-# silero-vad            # Voice activity detection: where speech starts/ends (end-of-turn, barge-in)
-# soundfile             # Reads/writes WAV files (TTS output, resampled clips)
-# opencv-python-headless  # Image-quality checks: blur (variance of Laplacian), brightness
-# qwen-vl-utils         # Helper from the Qwen team to pack images into Qwen2.5-VL's input format (pixel budget)
+# ---------------------------------------------------------------- Day 2 · perception
+# PyTorch is installed SEPARATELY (not from this file), because the right build differs per machine:
+#   laptop (CPU):  pip install torch==2.16.0 torchaudio==2.11.1 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+#   Colab (T4):    keep Colab's pre-installed CUDA build (the notebook prints its version)
+# torch         = deep-learning runtime under CLIP, Qwen2.5-VL and MMS-TTS
+# torchaudio    = resampling mic audio to 16 kHz
+# torchvision   = image transforms used by Qwen's vision preprocessing (qwen-vl-utils)
+transformers==5.27.1    # Loads Qwen2.5-VL (VLM), CLIP and MMS-TTS with each model's own processor/tokenizer
+accelerate==1.16.0      # Places the VLM on GPU/CPU automatically (device_map) to fit the T4's memory
+safetensors==0.8.0      # Safe, fast loading of model weight files
+tokenizers==0.23.3      # Fast tokenizers used by the Qwen and CLIP processors
+huggingface_hub==2.8.0  # Downloads models at a pinned commit (scripts/download_models.py) into HF_HOME
+qwen-vl-utils==0.0.14   # Qwen team helper: smart_resize = how Qwen2.5-VL sizes images (token budget, box scaling)
+faster-whisper==1.2.1   # Whisper ASR on CTranslate2: fast on CPU (int8) and T4 (fp16); language id + word probabilities
+ctranslate2==4.9.4      # Inference engine under faster-whisper
+av==19.1.0              # PyAV: decodes .m4a/.mp3/.wav with a bundled ffmpeg (no system ffmpeg install needed)
+silero-vad==6.3         # Voice activity detection: speech start/end, end-of-turn (endpointing)
+onnxruntime==1.32.0     # Runs Silero VAD's ONNX model (torch 2.16 dropped the TorchScript loader it used)
+soundfile==0.14.0       # Reads/writes WAV files (TTS output, test clips)
+opencv-python-headless==5.1.0.95  # Image-quality gate: blur (variance of Laplacian), brightness
+rapidocr-onnxruntime==1.4.4  # OCR with pixel-exact text-line boxes: snaps VLM labels to exact boxes ("this box"); Day 4 reads text hidden in images
+numpy==2.5.5            # Arrays for audio and images
 
 # ---------------------------------------------------------------- Day 3 · LLM, tools, ReAct (planned)
 # ollama                # Python client for the local Ollama server running Qwen2.5-7B-Instruct (chat + tool calls)
@@ -32,4 +44,4 @@ pytest==9.2.0           # Unit tests (pytest -q)
 
 # ---------------------------------------------------------------- Day 5 · evaluation (planned)
 # jiwer                 # Word error rate (WER) for ASR, per language group (hi / en / code-mixed)
-# numpy                 # Bootstrap 95% confidence intervals for the configuration comparison
+# (numpy, already above, is also used for bootstrap 95% confidence intervals)

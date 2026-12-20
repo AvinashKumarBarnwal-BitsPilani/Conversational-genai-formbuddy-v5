@@ -1,0 +1,46 @@
+{
+  "note": "corpus WER per group, numbers not yet normalised; laptop CPU int8",
+  "clips": 30,
+  "models": {
+    "small": {
+      "English": {
+        "clips": 10,
+        "wer": 0.163,
+        "language_id_accuracy": 1.0,
+        "median_latency_s": 2.46
+      },
+      "Hindi": {
+        "clips": 12,
+        "wer": 0.419,
+        "language_id_accuracy": 1.0,
+        "median_latency_s": 2.74
+      },
+      "Code-mixed": {
+        "clips": 8,
+        "wer": 1.787,
+        "language_id_accuracy": 1.0,
+        "median_latency_s": 3.06
+      }
+    },
+    "large-v3-turbo": {
+      "English": {
+        "clips": 10,
+        "wer": 0.12,
+        "language_id_accuracy": 1.0,
+        "median_latency_s": 9.76
+      },
+      "Hindi": {
+        "clips": 12,
+        "wer": 0.346,
+        "language_id_accuracy": 1.0,
+        "median_latency_s": 9.97
+      },
+      "Code-mixed": {
+        "clips": 8,
+        "wer": 1.0,
+        "language_id_accuracy": 1.0,
+        "median_latency_s": 13.23
+      }
+    }
+  }
+}

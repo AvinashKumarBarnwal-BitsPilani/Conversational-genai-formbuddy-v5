@@ -1,0 +1,49 @@
+{
+  "current_threshold": 0.8,
+  "n_forms": 50,
+  "n_offscope": 25,
+  "p_form_forms": {
+    "min": 0.994,
+    "max": 1.0
+  },
+  "p_form_offscope": {
+    "min": 0.051,
+    "max": 0.684
+  },
+  "form_types_predicted": {
+    "fax_cover_sheet": 17,
+    "approval_request_form": 16,
+    "questionnaire": 6,
+    "marketing_report_form": 5,
+    "letter": 4,
+    "purchase_or_invoice": 1,
+    "data_sheet": 1
+  },
+  "per_threshold": {
+    "0.5": {
+      "forms_wrongly_refused": 0,
+      "offscope_leaked_to_vlm": 2
+    },
+    "0.6": {
+      "forms_wrongly_refused": 0,
+      "offscope_leaked_to_vlm": 1
+    },
+    "0.7": {
+      "forms_wrongly_refused": 0,
+      "offscope_leaked_to_vlm": 0
+    },
+    "0.8": {
+      "forms_wrongly_refused": 0,
+      "offscope_leaked_to_vlm": 0
+    },
+    "0.9": {
+      "forms_wrongly_refused": 0,
+      "offscope_leaked_to_vlm": 0
+    },
+    "0.95": {
+      "forms_wrongly_refused": 0,
+      "offscope_leaked_to_vlm": 0
+    }
+  },
+  "leaks_at_current": []
+}
