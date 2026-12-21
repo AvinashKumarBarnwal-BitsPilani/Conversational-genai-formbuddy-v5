@@ -50,6 +50,7 @@ class PerceptionResult:
     visual: VisualResult | None = None
     repairs: list[str] = field(default_factory=list)
     trace: dict = field(default_factory=dict)
+    tracer: TurnTrace | None = None  # live trace object, so the dialogue layer can add its stages before writing
 
 
 def voice_branch(wav: np.ndarray, tr: TurnTrace, language: str | None = None) -> VoiceResult:
@@ -134,5 +135,6 @@ def perceive_turn(
         if branch and branch.repair:
             res.repairs.append(branch.repair)
             tr.event(f"repair:{branch.repair}")
+    res.tracer = tr
     res.trace = tr.write() if write_trace else tr.to_dict()
     return res

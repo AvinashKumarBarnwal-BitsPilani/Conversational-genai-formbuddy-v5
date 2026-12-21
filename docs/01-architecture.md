@@ -41,7 +41,8 @@ The **LLM** is the only component that calls tools. Each call goes through the R
 | `get_field_rules(form_id, field)` | Rule, example and Hindi/English text for a field type | none (read) | no | yes |
 | `validate_entry(field, value)` | Check a user's value against the field's validator | none (read) | no | yes |
 | `check_slot_availability(date)` | Free helpdesk slots on a date | none (read) | no | yes |
-| `book_helpdesk_slot(date, time)` | Book a helpdesk slot | **irreversible** (writes DB) | **yes, explicit "yes/haan"** | **no** |
+| `book_helpdesk_slot(date, time)` | Book a helpdesk slot | **irreversible** (writes DB) | **yes, explicit "yes/haan"**; slot must be free; one per turn | **no** |
+| `compare_forms(form_a, form_b)` | Compare two shared forms (quality, fields read, blanks): "is this one worse than before?" | none (read) | no | yes |
 
 ## 4. Design decisions (the 7 questions)
 
@@ -84,7 +85,8 @@ The **LLM** is the only component that calls tools. Each call goes through the R
 - **Logs:** PII redaction #3 runs before anything is written to the trace.
 
 ### D5. Confirmation and parallel tools
-- **Needs confirmation:** `book_helpdesk_slot` only. It is irreversible and uses a scarce resource.
+- **Needs confirmation:** `book_helpdesk_slot` only. It is irreversible and uses a scarce resource. It is parked only if the slot is free (precondition), and only one per turn.
+- **Tool routing:** each turn offers only the tools its intent needs (booking / compare / box question). Measured on Day 3: with all 5 tools on offer, the 7B model made off-topic calls, such as `compare_forms` during a booking.
 - **Can run in parallel:** the read-only tools. Example: "What goes in the FAX and PHONE boxes?" runs two `get_field_rules` calls at once.
 - **Never in parallel:** a booking with any other call.
 
@@ -109,4 +111,5 @@ The **LLM** is the only component that calls tools. Each call goes through the R
 | Date | Change | Reason |
 |---|---|---|
 | 20 Dec | v1 drafted | — |
+| 20 Dec | Day 3: 5th tool `compare_forms`; tool routing by intent; booking precondition + one booking per turn; **grounding feedback loop** (one retry naming missing or invalid evidence); dialogue state keeps the booking date and pending intent | Live-run failures with Qwen2.5-7B, see [03-agent-tools.md](03-agent-tools.md#live-failures-found-and-what-fixed-them) |
 | 20 Dec | **Hybrid grounding: VLM reads, OCR locates** (VLM box kept as fallback); laptop VLM budget raised from 640 to 1280 tokens | Measured on Day 2: at 640 tokens the 3B model's boxes drift 30–90 px (IoU ≈ 0) while its reading stays perfect. At 1280 tokens its boxes land within ~3 px, but it lists only some labels. OCR found 47/47 labels in 2–3 s. Details: [02-perception.md](02-perception.md) |

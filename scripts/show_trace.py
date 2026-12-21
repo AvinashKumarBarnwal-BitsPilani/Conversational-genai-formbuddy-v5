@@ -26,8 +26,11 @@ def main(argv: list[str] | None = None) -> None:
         rec = json.loads(line)
         if args.brief:
             asr = rec["stages"].get("asr", {})
-            print(f"{rec['started_at']} {rec['run_id']} audio={rec['inputs']['audio']} image={rec['inputs']['image']} "
-                  f"lang={asr.get('language')} text={asr.get('text')!r} events={rec['events']} total={rec['latency_s'].get('total')}s")
+            inp = rec.get("inputs", {})
+            said = asr.get("text") or inp.get("text")
+            reply = rec["stages"].get("dialogue", {}).get("speak", "")
+            print(f"{rec['started_at']} turn={rec.get('turn')} {rec['run_id']} audio={inp.get('audio')} image={inp.get('image')} "
+                  f"user={said!r} → bot={reply[:80]!r} events={rec.get('events')} total={rec.get('latency_s', {}).get('total')}s")
         else:
             print(json.dumps(rec, indent=2, ensure_ascii=False))
 

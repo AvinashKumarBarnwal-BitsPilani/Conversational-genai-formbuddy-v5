@@ -33,8 +33,10 @@ opencv-python-headless==5.1.0.95  # Image-quality gate: blur (variance of Laplac
 rapidocr-onnxruntime==1.4.4  # OCR with pixel-exact text-line boxes: snaps VLM labels to exact boxes ("this box"); Day 4 reads text hidden in images
 numpy==2.5.5            # Arrays for audio and images
 
-# ---------------------------------------------------------------- Day 3 · LLM, tools, ReAct (planned)
-# ollama                # Python client for the local Ollama server running Qwen2.5-7B-Instruct (chat + tool calls)
+# ---------------------------------------------------------------- Day 3 · LLM, tools, ReAct, grounding
+# The LLM itself runs in the Ollama server (not pip):  ollama pull qwen2.5:7b-instruct-q4_K_M
+ollama==0.6.5           # Python client for the Ollama server running Qwen2.5-7B-Instruct (chat + JSON tool calls)
+indic_transliteration==2.3.117  # Devanagari -> Latin, so a spoken "देट वाला box" can be matched to the printed label "DATE:"
 
 # ---------------------------------------------------------------- Day 4 · response, guardrails, UI (planned)
 # num2words             # Numbers/dates/currency -> words in Hindi and English, so TTS reads "25" as "पच्चीस" / "twenty-five"

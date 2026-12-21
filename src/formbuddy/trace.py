@@ -60,8 +60,11 @@ class TurnTrace:
         d["latency_s"]["total"] = round(time.perf_counter() - self._t0, 3)
         return d
 
-    def write(self, path=TRACE_FILE) -> dict:
-        """Redact, then append the record to the JSONL trace file; return what was written."""
+    def write(self, path=None) -> dict:
+        """Redact, then append the record to the JSONL trace file (default: the module's TRACE_FILE); return it."""
+        import formbuddy.trace as _mod  # looked up at call time so tests can redirect TRACE_FILE
+
+        path = path or _mod.TRACE_FILE
         rec = redact_for_log(self.to_dict())
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8") as f:
