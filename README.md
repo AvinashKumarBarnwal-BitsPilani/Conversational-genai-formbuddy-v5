@@ -17,7 +17,7 @@ A citizen shows FormBuddy a photo of a scanned form and asks by voice, *"Yeh box
 1. **Hears:** Silero VAD finds the end of the question, and Whisper transcribes it and detects Hindi or English.
 2. **Sees:** CLIP checks that it's a form and which kind. Qwen2.5-VL describes the fields with their bounding boxes.
 3. **Grounds "this box":** it matches the tap, the label name or "this one" to a field bbox, and asks when that's ambiguous.
-4. **Acts:** a Qwen2.5-7B ReAct agent calls `get_field_rules`, `validate_entry`, `check_slot_availability` and `book_helpdesk_slot` (with confirmation).
+4. **Acts:** a Qwen2.5-7B ReAct agent calls `get_field_rules`, `validate_entry`, `check_slot_availability`, `compare_forms` and `book_helpdesk_slot` (with confirmation).
 5. **Repairs:** low ASR confidence → confirm, then switch to buttons; blurry photo → retake; ambiguous box → numbered choices.
 6. **Replies:** at most two spoken sentences in the user's language (MMS-TTS), plus the form with the box marked and a details table.
 
@@ -27,8 +27,8 @@ A citizen shows FormBuddy a photo of a scanned form and asks by voice, *"Yeh box
 | 00 | [Setup, dataset and tool data](docs/00-setup-and-data.md) | install, FUNSD, field taxonomy, mock tool DB | ✅ Day 1 |
 | 01 | [Architecture design](docs/01-architecture.md) | T1 / R1: models, data flow, tools, guardrails, language, repairs, 7 design decisions | 🟡 v1 Day 1 |
 | 02 | [Perception pipeline](docs/02-perception.md) | T2 / R2: VAD, ASR, image quality, CLIP triage, OCR + VLM, trace log | ✅ Day 2 |
-| 03 | LLM core, tools and ReAct | T3 / R3 | ⬜ Day 3 |
-| 04 | Grounding and repair | T4 / R4 | ⬜ Day 3 |
+| 03 | [LLM core, tools and ReAct](docs/03-agent-tools.md) | T3 / R3: 5 tools, JSON schemas + Pydantic, ReAct with 6 guards, parallel calls, confirmation gate, live-run failures | ✅ Day 3 |
+| 04 | [Grounding and repair](docs/04-grounding-repair.md) | T4 / R4: evidence IDs + citation check, "this box" resolver, repair paths R1–R3, two-form references | ✅ Day 3 |
 | 05 | Multimodal response | T5 / R5 | ⬜ Day 4 |
 | 06 | Responsible-AI guardrails | T6 / R6 | ⬜ Day 4 |
 | 07 | Evaluation | T7 / R7 | ⬜ Day 5 |
@@ -65,7 +65,7 @@ data/tool_db/   mock tool data: field rules (en+hi), form types, helpdesk slots 
 data/audio/     recording script (raw recordings are not committed)
 docs/           one doc per task (architecture diagram D6 added on Day 5)
 scripts/        data / tool-DB builders, evaluation runners
-src/formbuddy/  package: data/, tools/, perception/, pipeline.py, trace.py (agent/, guardrails/, response/ added day by day)
+src/formbuddy/  package: data/, tools/, perception/, agent/, grounding/, dialogue/, pipeline.py, trace.py (guardrails/, response/ on Day 4)
 tests/          pytest unit tests
 results/        measured outputs (JSON/CSV) quoted in the docs and report
 ```

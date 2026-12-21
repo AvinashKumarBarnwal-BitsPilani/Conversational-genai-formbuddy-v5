@@ -1,0 +1,30 @@
+{
+  "n_transcripts": 44,
+  "usable_if_wer_at_most": 0.5,
+  "per_threshold": {
+    "0.55": {
+      "unusable_let_through": 6,
+      "usable_needlessly_confirmed": 0
+    },
+    "0.6": {
+      "unusable_let_through": 6,
+      "usable_needlessly_confirmed": 0
+    },
+    "0.65": {
+      "unusable_let_through": 3,
+      "usable_needlessly_confirmed": 1
+    },
+    "0.7": {
+      "unusable_let_through": 3,
+      "usable_needlessly_confirmed": 2
+    },
+    "0.75": {
+      "unusable_let_through": 3,
+      "usable_needlessly_confirmed": 4
+    },
+    "0.8": {
+      "unusable_let_through": 3,
+      "usable_needlessly_confirmed": 8
+    }
+  }
+}

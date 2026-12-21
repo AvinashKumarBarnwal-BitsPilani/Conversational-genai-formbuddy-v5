@@ -52,7 +52,7 @@ profiles:
       en: facebook/mms-tts-eng
 
 thresholds:                # first guesses; tuned and justified with measurements on Day 3
-  asr_confidence_confirm: 0.60   # below this → "Did you say …?"
+  asr_confidence_confirm: 0.65   # below → "Did you say …?" (knee on 44 real transcripts; results/asr_threshold.json)
   asr_failures_to_buttons: 2     # repeated failures → switch to button input
   blur_laplacian_min: 100.0      # below this → guided retake (measured on a 1000-px-wide grey copy)
   brightness_min: 60             # mean grey level 0-255; below → "too dark, more light"
