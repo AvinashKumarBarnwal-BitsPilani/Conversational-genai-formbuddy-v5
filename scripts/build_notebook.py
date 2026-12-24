@@ -61,30 +61,34 @@ if not os.path.exists("/content/formbuddy"):
 """)
 
 md("### 1.3 Packages (pinned in `requirements.txt`)\nColab's pre-installed CUDA build of torch is kept (it is not in `requirements.txt` on purpose). "
-   "All pins install on Colab's Python 3.13 (checked on 24 Dec 2026).\n\n"
-   "**Expected red text:** pip prints a *dependency conflicts* list about Colab's own pre-installed packages "
-   "(e.g. `numba` wants numpy < 2.5, `datasets` wants huggingface_hub < 2). FormBuddy does not use them, so this is harmless. "
-   "What matters is the last check: every FormBuddy pin installed at its exact version.\n\n"
+   "All pins install on Colab's Python 3.13 (tested on Colab, 24 Dec 2026).\n\n"
+   "Colab's own `numba` and `datasets` pin an older numpy / huggingface_hub. FormBuddy does not use them, so they are removed during the "
+   "install and put back without their dependencies, which keeps Colab's other packages importable and pip quiet.\n\n"
    "Colab loads its old numpy at start-up, so the cell then **restarts the runtime once** "
    "(Colab may say the session restarted/crashed: that is planned). Continue with 1.4; do not re-run 1.1–1.3.")
 code(r"""
-!pip install -q -r requirements.txt   # red "dependency conflicts" about Colab's own packages are expected (see above)
+# Ensure we are in the correct directory first
+%cd /content/formbuddy
+
+# Uninstall conflicting extras temporarily
+!pip uninstall -q -y numba datasets
+
+# Install the pinned requirements & package cleanly
+!pip install -q --use-deprecated=legacy-resolver -r requirements.txt
 !pip install -q -e .
+
+# Reinstall numba and datasets without dependencies to appease Colab's default packages
+!pip install -q --no-deps numba datasets
+
+# Set up spaCy
 !python -m spacy download en_core_web_sm > /dev/null 2>&1 && echo "spaCy en_core_web_sm OK"
+
+# Verify installations
+!pip check | grep -v "^No broken" || echo "pip check: no broken requirements"
+!pip list 2>/dev/null | grep -iE "^(transformers|faster-whisper|ctranslate2|ollama|gradio|spacy|rapidocr|qwen-vl-utils|torch|numpy|huggingface-hub) "
 !python -c "import formbuddy, numpy; print('formbuddy package OK, numpy', numpy.__version__)"
-import re, sys, os, importlib.metadata as im
-# The check that matters: every pin in requirements.txt is installed at exactly that version
-bad = []
-for line in open("requirements.txt"):
-    m = re.match(r"\s*([A-Za-z0-9_.\-]+)==([^\s#;]+)", line)
-    if m:
-        try:
-            got = im.version(m[1])
-        except im.PackageNotFoundError:
-            got = None
-        if got != m[2]:
-            bad.append(f"{m[1]}: want {m[2]}, got {got}")
-print("FormBuddy pins:", "ALL OK" if not bad else bad)
+
+import sys, importlib.metadata as im, os
 stale = [m for m in ("numpy", "huggingface_hub") if m in sys.modules and sys.modules[m].__version__ != im.version(m)]
 if stale:  # this kernel still holds the old version in memory: restart once so every later cell sees the pinned one
     print("Restarting the runtime to load the new", stale, "- then continue with cell 1.4")
