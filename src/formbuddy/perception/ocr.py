@@ -35,17 +35,42 @@ class OcrLine:
 
 @lru_cache(maxsize=1)
 def _engine():
-    """Load RapidOCR once (detection + recognition ONNX models ship inside the pip package)."""
-    from rapidocr_onnxruntime import RapidOCR
+    """Load RapidOCR once (detection + recognition ONNX models ship inside the pip package).
 
-    return RapidOCR()
+    rapidocr 3.x (PP-OCRv6 models, Python 3.13 wheels: needed on Colab); the old rapidocr_onnxruntime 1.x is
+    still accepted. Day 5: Colab moved to Python 3.13, where rapidocr_onnxruntime does not install.
+    """
+    try:
+        import logging
+
+        from rapidocr import RapidOCR
+
+        engine = RapidOCR()
+        for name in list(logging.root.manager.loggerDict):  # it logs every model file it loads
+            if "rapidocr" in name.lower():
+                logging.getLogger(name).setLevel(logging.WARNING)
+        return engine
+    except ImportError:
+        from rapidocr_onnxruntime import RapidOCR
+
+        return RapidOCR()
+
+
+def _results(img: np.ndarray) -> list[tuple]:
+    """(quad, text, confidence) per line, whichever RapidOCR version is installed."""
+    out = _engine()(img)
+    if hasattr(out, "txts"):  # rapidocr 3.x: RapidOCROutput
+        if out.boxes is None:
+            return []
+        return list(zip(out.boxes.tolist(), out.txts, out.scores))
+    res, _ = out  # rapidocr_onnxruntime 1.x: (list of [quad, text, conf], timings)
+    return res or []
 
 
 def read_lines(img: Image.Image) -> list[OcrLine]:
     """Run OCR on an image and return its text lines, top to bottom."""
-    res, _ = _engine()(np.asarray(img.convert("RGB")))
     lines = []
-    for quad, text, conf in res or []:
+    for quad, text, conf in _results(np.asarray(img.convert("RGB"))):
         xs, ys = [p[0] for p in quad], [p[1] for p in quad]
         lines.append(OcrLine(str(text), (int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))), round(float(conf), 3)))
     return sorted(lines, key=lambda l: (l.box[1], l.box[0]))

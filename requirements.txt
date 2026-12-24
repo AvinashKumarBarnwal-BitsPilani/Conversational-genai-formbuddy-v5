@@ -30,7 +30,7 @@ silero-vad==6.3         # Voice activity detection: speech start/end, end-of-tur
 onnxruntime==1.32.0     # Runs Silero VAD's ONNX model (torch 2.16 dropped the TorchScript loader it used)
 soundfile==0.14.0       # Reads/writes WAV files (TTS output, test clips)
 opencv-python-headless==5.1.0.95  # Image-quality gate: blur (variance of Laplacian), brightness
-rapidocr-onnxruntime==1.4.4  # OCR with pixel-exact text-line boxes: snaps VLM labels to exact boxes ("this box"); Day 4 reads text hidden in images
+rapidocr==3.10.1        # OCR with pixel-exact text-line boxes: snaps VLM labels to exact boxes ("this box"); Day 4 reads text hidden in images. Day 5: replaces rapidocr-onnxruntime 1.4.4 (no Python 3.13 build, which Colab now uses); PP-OCRv6, 2x faster
 numpy==2.5.5            # Arrays for audio and images
 
 # ---------------------------------------------------------------- Day 3 · LLM, tools, ReAct, grounding

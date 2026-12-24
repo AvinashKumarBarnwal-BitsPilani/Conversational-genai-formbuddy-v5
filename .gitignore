@@ -45,3 +45,4 @@ scripts/render_diagrams.py
 
 # local submission bundle (ZIP contents incl. personal voice recordings) - never committed
 submission/
+demo-preparation.md
