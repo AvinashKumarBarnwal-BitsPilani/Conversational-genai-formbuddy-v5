@@ -45,9 +45,8 @@ Docs for every task: https://github.com/AvinashKumarBarnwal-BitsPilani/Conversat
 md("## 1 · Setup\n### 1.1 GPU check")
 code(r"""
 !nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
-import torch, sys, platform
-print("python", platform.python_version(), "| torch", torch.__version__, "| CUDA", torch.cuda.is_available())
-assert torch.cuda.is_available(), "Switch the runtime to a T4 GPU: Runtime -> Change runtime type -> T4 GPU"
+# torch is checked in a child process: importing it here would load Colab's old numpy into this kernel before 1.3 upgrades it
+!python -c "import torch, platform; print('python', platform.python_version(), '| torch', torch.__version__, '| CUDA', torch.cuda.is_available()); assert torch.cuda.is_available(), 'Switch the runtime to a T4 GPU: Runtime -> Change runtime type -> T4 GPU'"
 """)
 
 md("### 1.2 Code (pinned commit)\nThe repository is public. `REF` pins the exact version that was evaluated.")
@@ -62,19 +61,29 @@ if not os.path.exists("/content/formbuddy"):
 """)
 
 md("### 1.3 Packages (pinned in `requirements.txt`)\nColab's pre-installed CUDA build of torch is kept (it is not in `requirements.txt` on purpose). "
-   "All pins install on Colab's Python 3.13 (checked on 24 Dec 2026). Pip may print warnings about Colab's own packages; they do not affect FormBuddy.")
+   "All pins install on Colab's Python 3.13 (checked on 24 Dec 2026).\n\n"
+   "Two Colab extras that FormBuddy does not use (`numba`, `datasets`) pin an older numpy / huggingface_hub, so they are removed first "
+   "to keep pip's dependency check clean. If this kernel had already loaded the old numpy, the cell restarts the runtime once "
+   "(Colab shows *\"session crashed\"*, which is expected): then just continue with 1.4.")
 code(r"""
+!pip uninstall -q -y numba datasets   # unused Colab extras that conflict with the pinned numpy / huggingface_hub
 !pip install -q -r requirements.txt
 !pip install -q -e .
-!python -m spacy download en_core_web_sm 2>&1 | tail -1
-!pip list 2>/dev/null | grep -iE "^(transformers|faster-whisper|ctranslate2|ollama|gradio|spacy|rapidocr|qwen-vl-utils|torch) "
-import importlib, site
-importlib.invalidate_caches(); site.main()  # make the fresh editable install importable in this kernel
-import formbuddy; print("formbuddy package OK:", formbuddy.__file__)
+!python -m spacy download en_core_web_sm > /dev/null 2>&1 && echo "spaCy en_core_web_sm OK"
+!pip check | grep -v "^No broken" || echo "pip check: no broken requirements"
+!pip list 2>/dev/null | grep -iE "^(transformers|faster-whisper|ctranslate2|ollama|gradio|spacy|rapidocr|qwen-vl-utils|torch|numpy|huggingface-hub) "
+!python -c "import formbuddy, numpy; print('formbuddy package OK, numpy', numpy.__version__)"
+import sys, importlib.metadata as im, os
+stale = [m for m in ("numpy", "huggingface_hub") if m in sys.modules and sys.modules[m].__version__ != im.version(m)]
+if stale:  # this kernel still holds the old version in memory: restart once so every later cell sees the pinned one
+    print("Restarting the runtime to load the new", stale, "- then continue with cell 1.4")
+    os.kill(os.getpid(), 9)
 """)
 
 md("### 1.4 Ollama + Qwen2.5-7B-Instruct (Q4_K_M)\nThe dialogue LLM runs in Ollama, the same as on the laptop.")
 code(r"""
+import os
+%cd /content/formbuddy
 !apt-get -qq install -y zstd > /dev/null
 !curl -fsSL https://ollama.com/install.sh | sh > /dev/null 2>&1
 import subprocess, time, urllib.request
