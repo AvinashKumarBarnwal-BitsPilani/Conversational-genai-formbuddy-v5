@@ -29,15 +29,15 @@
   "hearing": {
     "before_mitigation": {
       "model": "small",
-      "wer_en": 0.163,
-      "wer_hi": 0.419,
-      "gap_hi_minus_en": 0.256
+      "wer_en": 0.078,
+      "wer_hi": 0.618,
+      "gap_hi_minus_en": 0.54
     },
     "after_mitigation": {
       "model": "large-v3-turbo",
-      "wer_en": 0.12,
-      "wer_hi": 0.346,
-      "gap_hi_minus_en": 0.226
+      "wer_en": 0.033,
+      "wer_hi": 0.289,
+      "gap_hi_minus_en": 0.256
     }
   },
   "n_pairs": 12,

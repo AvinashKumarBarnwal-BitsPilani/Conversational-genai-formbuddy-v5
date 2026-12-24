@@ -221,6 +221,10 @@ def _check(kind: dict, value: str) -> tuple[bool, str, str, str | None]:
         return ok, f"{n} digits." + ("" if ok else f" A phone/fax number needs {kind['min_digits']} to {kind['max_digits']} digits."), \
             f"{n} अंक।" + ("" if ok else f" नंबर में {kind['min_digits']} से {kind['max_digits']} अंक होने चाहिए।"), v
     if k == "date":
+        spelled = _month_name_date(v)
+        if spelled:  # "25 दिसंबर 2026" / "25th December 2026": a real date, written out (T7 run, turn T13)
+            return True, f"Valid date. On the form write it as {spelled} (DD/MM/YYYY).", \
+                f"सही तारीख। फ़ॉर्म पर इसे {spelled} (DD/MM/YYYY) लिखें।", spelled
         nums = re.findall(r"\d+", v)
         if len(nums) == 3 and len(nums[0]) <= 2 and len(nums[1]) <= 2:  # D/M/Y order: explain a bad month clearly
             m = int(nums[1])
@@ -261,6 +265,25 @@ def _check(kind: dict, value: str) -> tuple[bool, str, str, str | None]:
     if k == "not_typed":
         return False, "A signature must be handwritten, not typed or printed.", "हस्ताक्षर हाथ से करने होते हैं, टाइप या प्रिंट नहीं।", None
     return False, "No validator for this field.", "इस फ़ील्ड के लिए जाँच उपलब्ध नहीं है।", None
+
+
+def _month_name_date(v: str) -> str | None:
+    """'25 दिसंबर 2026', '25th December 2026', 'December 25, 2026' -> '25/12/2026' (None if not that shape or not real)."""
+    from formbuddy.response.normalize import MONTHS
+
+    names = {m.lower(): i + 1 for months in MONTHS.values() for i, m in enumerate(months)}
+    names.update({m[:3].lower(): i + 1 for i, m in enumerate(MONTHS["en"])})
+    names.update({"दिसम्बर": 12, "सितम्बर": 9, "नवम्बर": 11, "अक्तूबर": 10, "फरवरी": 2})
+    t = re.sub(r"(\d+)(st|nd|rd|th)\b", r"\1", v.lower().replace(",", " "))
+    month = next((n for w, n in names.items() if re.search(rf"(?<![\w\u0900-\u097F]){re.escape(w)}", t)), None)
+    nums = re.findall(r"\d+", t)
+    if not month or len(nums) != 2:
+        return None
+    day, year = (int(nums[0]), int(nums[1])) if len(nums[1]) == 4 else (int(nums[1]), int(nums[0]))
+    try:
+        return f"{date(year, month, day):%d/%m/%Y}"
+    except ValueError:
+        return None
 
 
 def validate_entry(args: ValidateEntryArgs, ctx: ToolContext) -> dict:

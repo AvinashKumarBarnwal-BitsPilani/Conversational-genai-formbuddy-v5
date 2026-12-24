@@ -168,10 +168,15 @@ def _label_groups(form: FormRecord, ids: list[str]) -> int:
     return len({_key(form.field(i).label) for i in ids})
 
 
+def _named_types(utterance: str) -> list[str]:
+    """Field kinds the user named ("तारीख" / "date" / "देट" -> ['date'])."""
+    said = f"{_key(utterance)} {_roman(_key(utterance))}"
+    return [t for t, words in TYPE_WORDS.items() if _has_any(said, words)]
+
+
 def _by_type(form: FormRecord, utterance: str) -> list[str]:
     """Fields of the kind the user named ("तारीख" / "date" / "देट" -> date fields)."""
-    said = f"{_key(utterance)} {_roman(_key(utterance))}"
-    hit_types = [t for t, words in TYPE_WORDS.items() if _has_any(said, words)]
+    hit_types = _named_types(utterance)
     return [f.id for f in form.description.fields if f.field_type in hit_types]
 
 
@@ -206,6 +211,12 @@ def resolve(state: DialogueState, utterance: str = "", tap: tuple[float, float] 
         if len(ids) > 1:
             return Resolution("ambiguous", form.number, candidates=[(form.number, i) for i in ids[:5]], method=method,
                               note=f"{len(ids)} fields match the {method}")
+
+    # 4b. a kind of box was named but this form has none ("Which box is for the signature?" on a fax sheet):
+    #     say so; never fall through to "this box" and reuse the previous box (T7 failure T06)
+    named = _named_types(utterance)
+    if named:
+        return Resolution("none", form.number, method="type", note=f"the user asks for a {' / '.join(named)} box; this form has no such box")
 
     # 5. bare "this box": reuse the last referenced field on this form, else ask
     if _has_any(utterance, DEICTIC) or not utterance.strip():

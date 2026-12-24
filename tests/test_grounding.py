@@ -302,3 +302,51 @@ def test_misheard_box_still_means_this_box():
     from formbuddy.grounding.resolver import DEICTIC, _has_any
 
     assert _has_any("इस पोक्स में क्या लिखना है?", DEICTIC)
+
+
+def test_invented_values_are_caught():
+    """'Use 24/10/2023' when that date is nowhere in the evidence is invented (T7 run, turn T02); the form's own date in
+    another format, a slot date and the user's own value are fine."""
+    from formbuddy.dialogue.manager import unsupported_values
+
+    assert unsupported_values("Great! Use 24/10/2023 for the date field.", "DATE: = 12/10/98 today 2026-12-24") == ["24/10/2023"]
+    assert unsupported_values("The form says 12/10/1998 [1-F6].", "DATE: = 12/10/98") == []
+    assert unsupported_values("Book 28 December 2026 at 11:00.", "SLOTS 2026-12-28 free 11:00") == []
+    assert unsupported_values("Yes, 25/12/2026 is valid.", "user: can I write 25/12/2026") == []
+
+
+def test_named_box_the_form_does_not_have_is_not_the_previous_box():
+    """'Which box is for the signature?' on a fax sheet: no signature box -> 'none', not the last box (T7 run, turn T06)."""
+    st = _state()
+    st.last_field = (1, "F4")
+    r = resolve(st, "Which box is for the signature?")
+    assert r.status == "none" and "signature" in r.note
+    assert resolve(st, "is this box mandatory?").field_id == "F4"  # a plain "this box" still means the last box
+
+
+def test_booking_time_must_come_from_the_user(session):
+    """'Book a slot for 28 December' (no time): the LLM's own pick (11:00) is NOT parked; the free times are offered.
+    Then '11:00' parks it, repeating '11:00' keeps the question open, and 'yes' books (T7 run, turns T08-T09)."""
+    from formbuddy.dialogue.manager import user_time
+
+    assert user_time("11:00") == "11:00" and user_time("11 बजे") == "11:00" and user_time("at 10") == "10:00"
+    assert user_time("Book a slot for 28 December") is None and user_time("at 28 December") is None
+    s = session([reply("", call("book_helpdesk_slot", date="2026-12-28", time="11:00")),
+                 reply("", call("book_helpdesk_slot", date="2026-12-28", time="11:00"))])
+    ask_time = s.handle_turn(text="Book a helpdesk slot for 28 December")
+    assert not s.state.pending_confirmation and "11:00" in ask_time.options
+    ask_yes = s.handle_turn(text="11:00")
+    assert s.state.pending_confirmation and "yes or no" in ask_yes.speak
+    again = s.handle_turn(text="11:00")
+    assert s.state.pending_confirmation and "yes or no" in again.speak
+    done = s.handle_turn(text="Yes, please book it.")
+    assert done.evidence[0].startswith("HD-")
+
+
+def test_compare_answer_citing_only_its_parts_is_credited_to_the_record(session):
+    """The model cites Q1/Q2 (parts of the comparison) but not CMP-1-2: still grounded, CMP-1-2 added (T7 run, T10)."""
+    final = '{"speak": "The second photo is less sharp than the first [Q1][Q2].", "show": [], "evidence": ["Q1", "Q2"]}'
+    s = session([reply("", call("compare_forms", form_a=1, form_b=2)), reply(final)])
+    s.handle_turn(perception(visual=fax_form(150.0)), image_name="second.png")
+    r = s.handle_turn(text="Is this one worse than the photo I sent before?")
+    assert r.grounded and "CMP-1-2" in r.evidence

@@ -75,6 +75,16 @@ Whisper scores about 100 languages. FormBuddy keeps only **hi** and **en**:
 1. **Script mismatch:** the code-mixed references are written in Roman script ("Yeh DATE wala box…"), while Whisper writes Hindi words in Devanagari ("यह DATE वाला box…"). A correct transcript then scores close to 100% wrong. Both sides will be transliterated to one script.
 2. **Numbers:** "25" vs "पच्चीस" and "25th" vs "twenty fifth" count as errors. Numbers will be normalised on both sides.
 
+**Day 5 update (normalised WER with 95% CI).** Two fixes were made: the normalisation above, and a tokenising bug. The Day 2 scorer split Hindi words at their vowel signs, because Python's regex word class does not match matras, so it scored word fragments. The corrected numbers are below (`python scripts/compare_asr.py --from-details`, bootstrap over clips):
+
+| Model | English (10) | Hindi (12) | Code-mixed (8) |
+|---|---|---|---|
+| small | 0.078 [0.00, 0.16] | 0.618 [0.45, 0.77] | 0.270 [0.16, 0.39] |
+| **large-v3-turbo** | **0.033** [0.00, 0.12] | **0.289** [0.20, 0.40] | **0.079** [0.02, 0.15] |
+| paired difference (small − turbo) | 0.045 [0.00, 0.10], n.s. | **0.329 [0.18, 0.48]** | **0.191 [0.07, 0.33]** |
+
+Turbo is significantly better for Hindi and code-mixed speech, the user's own languages. The full comparison, including the downstream effect on task success, is in [07-evaluation.md](07-evaluation.md).
+
 The transcripts show the real gap better than the raw WER:
 
 | Clip | small | large-v3-turbo |

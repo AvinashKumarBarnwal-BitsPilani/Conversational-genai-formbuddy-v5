@@ -1,45 +1,101 @@
 {
-  "note": "corpus WER per group, numbers not yet normalised; laptop CPU int8",
+  "note": "corpus WER per group; 'wer' = normalised (numbers, Devanagari variants, code-mixed script skeleton), 'wer_raw' = lower-case + punctuation only; 95% CI = bootstrap over clips; laptop CPU int8 latency",
   "clips": 30,
   "models": {
-    "small": {
-      "English": {
-        "clips": 10,
-        "wer": 0.163,
-        "language_id_accuracy": 1.0,
-        "median_latency_s": 2.46
-      },
-      "Hindi": {
-        "clips": 12,
-        "wer": 0.419,
-        "language_id_accuracy": 1.0,
-        "median_latency_s": 2.74
-      },
-      "Code-mixed": {
-        "clips": 8,
-        "wer": 1.787,
-        "language_id_accuracy": 1.0,
-        "median_latency_s": 3.06
-      }
-    },
     "large-v3-turbo": {
       "English": {
         "clips": 10,
-        "wer": 0.12,
+        "wer_raw": 0.12,
+        "wer": 0.033,
+        "wer_ci95": [
+          0.0,
+          0.118
+        ],
         "language_id_accuracy": 1.0,
         "median_latency_s": 9.76
       },
       "Hindi": {
         "clips": 12,
-        "wer": 0.346,
+        "wer_raw": 0.329,
+        "wer": 0.289,
+        "wer_ci95": [
+          0.196,
+          0.395
+        ],
         "language_id_accuracy": 1.0,
         "median_latency_s": 9.97
       },
       "Code-mixed": {
         "clips": 8,
-        "wer": 1.0,
+        "wer_raw": 0.667,
+        "wer": 0.079,
+        "wer_ci95": [
+          0.015,
+          0.154
+        ],
         "language_id_accuracy": 1.0,
         "median_latency_s": 13.23
+      }
+    },
+    "small": {
+      "English": {
+        "clips": 10,
+        "wer_raw": 0.163,
+        "wer": 0.078,
+        "wer_ci95": [
+          0.0,
+          0.155
+        ],
+        "language_id_accuracy": 1.0,
+        "median_latency_s": 2.46
+      },
+      "Hindi": {
+        "clips": 12,
+        "wer_raw": 0.632,
+        "wer": 0.618,
+        "wer_ci95": [
+          0.451,
+          0.77
+        ],
+        "language_id_accuracy": 1.0,
+        "median_latency_s": 2.74
+      },
+      "Code-mixed": {
+        "clips": 8,
+        "wer_raw": 0.937,
+        "wer": 0.27,
+        "wer_ci95": [
+          0.161,
+          0.386
+        ],
+        "language_id_accuracy": 1.0,
+        "median_latency_s": 3.06
+      }
+    },
+    "paired_diff": {
+      "English: small - large-v3-turbo": {
+        "diff": 0.045,
+        "ci95": [
+          0.0,
+          0.098
+        ],
+        "significant": false
+      },
+      "Hindi: small - large-v3-turbo": {
+        "diff": 0.329,
+        "ci95": [
+          0.178,
+          0.48
+        ],
+        "significant": true
+      },
+      "Code-mixed: small - large-v3-turbo": {
+        "diff": 0.191,
+        "ci95": [
+          0.072,
+          0.328
+        ],
+        "significant": true
       }
     }
   }
