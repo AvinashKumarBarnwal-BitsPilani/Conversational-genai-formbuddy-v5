@@ -135,22 +135,36 @@ code(r"""
 """)
 
 md(r"""
-### 1.7 Voice clips
-The student's own recordings (30 clips: 10 English, 12 Hindi, 8 code-mixed) are personal data and are not in the public repository.
-* **If you have them** (they are in the submission ZIP), upload `audio_raw.zip` when asked; they go to `data/audio/raw/`.
-* **Otherwise** synthetic clips of the same sentences are made with MMS-TTS, so everything still runs.
-  The WER reported in the report comes from the real recordings (see `docs/07-evaluation.md`), not from these.
+### 1.7 Voice clips (the student's real recordings are in the submission ZIP)
+The 30 spoken test clips (10 English, 12 Hindi, 8 code-mixed) were recorded by the student. They are personal voice data, so they are
+**not in the public GitHub repository**; they are inside the LMS submission ZIP as **`audio_raw.zip`**.
+
+**Evaluator: to hear and score the real voice, give this cell `audio_raw.zip`** in one of two ways:
+1. drag `audio_raw.zip` from the submission ZIP into Colab's **Files** panel (left sidebar, folder `/content`), then run the cell; or
+2. set `USE_UPLOAD = True` below and pick the file when the *Choose Files* button appears.
+
+If no `audio_raw.zip` is given, the cell makes **synthetic** clips of the same 30 sentences with MMS-TTS (a robot voice),
+so the notebook still runs top to bottom with *Run all* (an upload button would stop *Run all* and wait).
+Synthetic clips only prove the pipeline runs: the WER in the report comes from the real recordings (`docs/07-evaluation.md`).
+The cell prints which kind is in use.
 """)
 code(r"""
-import glob
-USE_UPLOAD = False   # set True to upload audio_raw.zip with the real recordings
-if USE_UPLOAD:
+import glob, os
+USE_UPLOAD = False   # True = show a "Choose Files" button for audio_raw.zip (the real recordings, from the submission ZIP)
+ZIP = "/content/audio_raw.zip"   # or drop the file here via the Files panel; it is then used without any button
+os.makedirs("data/audio/raw", exist_ok=True)
+if os.path.exists(ZIP):
+    !unzip -q -o {ZIP} -d data/audio/raw
+elif USE_UPLOAD:
     from google.colab import files
-    up = files.upload()
-    for name in up:
+    for name in files.upload():
         !unzip -q -o "{name}" -d data/audio/raw
-!python scripts/make_tts_clips.py
-print(len(glob.glob("data/audio/raw/*")), "clips ready")
+real = sorted(os.path.basename(p) for p in glob.glob("data/audio/raw/*"))   # whatever exists now came from the ZIP
+!python scripts/make_tts_clips.py   # fills ONLY the missing clip ids with synthetic MMS-TTS speech (.wav)
+total = len(glob.glob("data/audio/raw/*"))
+print(f"{total} clips ready: {len(real)} real recordings, {total - len(real)} synthetic (MMS-TTS)")
+if not real:
+    print("No audio_raw.zip given -> using SYNTHETIC voice. For the real recordings see the note above this cell.")
 """)
 
 md("## 2 · Unit tests\nTools, ReAct guards, grounding, repair, response, guardrails and metrics (the model tests are skipped when a model is missing).")
