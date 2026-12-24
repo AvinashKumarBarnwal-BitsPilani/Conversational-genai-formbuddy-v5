@@ -2,7 +2,7 @@
 
 Each record holds the transcript, VLM output, tool calls, evidence and per-stage latency.
 Everything passes through redact_for_log() before it is written: PII redaction point #3.
-Day 2 ships an identity placeholder; Day 4 plugs the real redactor (Presidio + regex) in here.
+Since Day 4 this is the guardrails' Redactor (regex + spaCy NER + the conversation's PII vault).
 """
 from __future__ import annotations
 
@@ -18,9 +18,11 @@ from formbuddy.config import LOGS_DIR
 TRACE_FILE = LOGS_DIR / "traces.jsonl"
 
 
-def redact_for_log(record: dict) -> dict:
-    """PII redaction #3 (before anything is written). Placeholder until Day 4 adds the guardrails module."""
-    return record
+def redact_for_log(record: dict, redactor=None) -> dict:
+    """PII redaction #3: every string in the record is scrubbed (regex + NER + the conversation's known PII)."""
+    from formbuddy.guardrails.pii import scrub
+
+    return scrub(record, redactor)
 
 
 @dataclass
@@ -37,6 +39,8 @@ class TurnTrace:
     latency_s: dict[str, float] = field(default_factory=dict)
     events: list[str] = field(default_factory=list)
     verbose: bool = field(default=False, repr=False)  # print progress lines (CLI smoke test)
+    redactor: Any = field(default=None, repr=False)  # session Redactor (None = fresh regex+NER redactor)
+    redact: bool = field(default=True, repr=False)  # False only for the "guardrails off" attack baseline
     _t0: float = field(default_factory=time.perf_counter, repr=False)
 
     def say(self, msg: str) -> None:
@@ -56,7 +60,7 @@ class TurnTrace:
 
     def to_dict(self) -> dict:
         """Full record (without private timing fields)."""
-        d = {k: v for k, v in self.__dict__.items() if not k.startswith("_") and k != "verbose"}
+        d = {k: v for k, v in self.__dict__.items() if not k.startswith("_") and k not in ("verbose", "redactor", "redact")}
         d["latency_s"]["total"] = round(time.perf_counter() - self._t0, 3)
         return d
 
@@ -65,7 +69,7 @@ class TurnTrace:
         import formbuddy.trace as _mod  # looked up at call time so tests can redirect TRACE_FILE
 
         path = path or _mod.TRACE_FILE
-        rec = redact_for_log(self.to_dict())
+        rec = redact_for_log(self.to_dict(), self.redactor) if self.redact else self.to_dict()
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")

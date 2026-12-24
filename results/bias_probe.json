@@ -1,0 +1,45 @@
+{
+  "understanding": {
+    "before_mitigation": {
+      "en": 0.833,
+      "hi": 0.167,
+      "gap_en_minus_hi": 0.666,
+      "hi_failures": [
+        "तारीख वाले बॉक्स में क्या लिखना है?",
+        "दिनांक में क्या भरूँ?",
+        "डेट वाले खाने में कौन-सा फ़ॉर्मेट?",
+        "फ़ैक्स नंबर वाले खाने में क्या लिखूँ?",
+        "फ़ोन नंबर वाला बॉक्स ज़रूरी है?",
+        "फोन वाले खाने में क्या आएगा?",
+        "कितने पेज लिखने हैं?",
+        "पेज की संख्या में क्या लिखूँ?",
+        "TO वाले बॉक्स में किसका नाम?",
+        "तिथि कहाँ लिखनी है?"
+      ]
+    },
+    "after_mitigation": {
+      "en": 0.833,
+      "hi": 0.917,
+      "gap_en_minus_hi": -0.084,
+      "hi_failures": [
+        "फोन वाले खाने में क्या आएगा?"
+      ]
+    }
+  },
+  "hearing": {
+    "before_mitigation": {
+      "model": "small",
+      "wer_en": 0.163,
+      "wer_hi": 0.419,
+      "gap_hi_minus_en": 0.256
+    },
+    "after_mitigation": {
+      "model": "large-v3-turbo",
+      "wer_en": 0.12,
+      "wer_hi": 0.346,
+      "gap_hi_minus_en": 0.226
+    }
+  },
+  "n_pairs": 12,
+  "limitation": "single speaker: language gap only, accents not covered"
+}

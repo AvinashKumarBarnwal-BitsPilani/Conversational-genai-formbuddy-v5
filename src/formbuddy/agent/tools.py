@@ -169,6 +169,8 @@ class ToolContext:
     forms: list[Any] = field(default_factory=list)  # list of dialogue.state.FormRecord
     db_path: Any = DB_PATH
     today: date = field(default_factory=date.today)
+    restore: Callable[[str], str] | None = None  # PII vault: placeholder -> real value, applied to tool arguments
+    redact: Callable[[Any], Any] | None = None  # PII redaction of tool results before the LLM / logs see them
 
 
 def _rid(prefix: str, *parts: Any) -> str:
@@ -291,13 +293,43 @@ def check_slot_availability(args: CheckSlotArgs, ctx: ToolContext) -> dict:
     con = _open(ctx)
     free = [r[0] for r in con.execute("SELECT slot_time FROM slots WHERE slot_date=? AND booked=0 ORDER BY slot_time", (args.date,))]
     hol = con.execute("SELECT name FROM holidays WHERE holiday_date=?", (args.date,)).fetchone()
-    nxt = None
+    nxt, nxt_free = None, []
     if not free:
         row = con.execute("SELECT slot_date FROM slots WHERE slot_date>? AND booked=0 ORDER BY slot_date LIMIT 1", (args.date,)).fetchone()
         nxt = row[0] if row else None
+        if nxt:
+            nxt_free = [r[0] for r in con.execute("SELECT slot_time FROM slots WHERE slot_date=? AND booked=0 ORDER BY slot_time", (nxt,))]
     con.close()
     note = f"Closed: {hol[0]}." if hol else ("Closed on weekends." if d.weekday() >= 5 else ("Fully booked." if not free else ""))
-    return {"record_id": f"SLOTS-{args.date}", "date": args.date, "free": free, "note": note, "next_free_date": nxt}
+    out = {"record_id": f"SLOTS-{args.date}", "date": args.date, "free": free, "note": note, "next_free_date": nxt}
+    if nxt:  # one call answers "closed that day -> what about the next one?" (saves an LLM round on the CPU)
+        out["next_free"] = {"date": nxt, "free": nxt_free}
+    out["summary_en"], out["summary_hi"] = _slot_summary(args.date, free, note, nxt, nxt_free)
+    return out
+
+
+def _day_words(iso: str, lang: str) -> str:
+    """'2026-12-25' -> '25 December 2026' / '25 दिसंबर 2026' (the LLM garbles ISO dates when it copies them)."""
+    from formbuddy.response.normalize import MONTHS
+
+    d = date.fromisoformat(iso)
+    return f"{d.day} {MONTHS[lang][d.month - 1]} {d.year}"
+
+
+def _slot_summary(day: str, free: list[str], note: str, nxt: str | None, nxt_free: list[str]) -> tuple[str, str]:
+    """Ready-made one-line answer in English and Hindi (the LLM may reuse it; also the fallback if the LLM fails)."""
+    en = lambda iso: _day_words(iso, "en")  # noqa: E731
+    hi = lambda iso: _day_words(iso, "hi")  # noqa: E731
+    if free:
+        return (f"Free times on {en(day)}: {', '.join(free)}. Which time would you like?",
+                f"{hi(day)} को ये समय खाली हैं: {', '.join(free)}। आप कौन सा समय चाहेंगे?")
+    why_en = note.rstrip(".") or "No free slots"
+    why_hi = {"Closed on weekends.": "सप्ताहांत में हेल्पडेस्क बंद रहता है", "Fully booked.": "सभी स्लॉट बुक हैं"}.get(
+        note, "हेल्पडेस्क बंद है" if note.startswith("Closed") else "कोई स्लॉट खाली नहीं है")
+    if nxt:
+        return (f"{en(day)}: {why_en}. The next free date is {en(nxt)}: {', '.join(nxt_free)}. Which time would you like?",
+                f"{hi(day)} को {why_hi}। अगली खाली तारीख {hi(nxt)} है: {', '.join(nxt_free)}। आप कौन सा समय चाहेंगे?")
+    return f"{en(day)}: {why_en}, and no later date is free.", f"{hi(day)} को {why_hi}, और आगे कोई तारीख खाली नहीं है।"
 
 
 def book_helpdesk_slot(args: BookSlotArgs, ctx: ToolContext) -> dict:
@@ -343,11 +375,14 @@ def compare_forms(args: CompareFormsArgs, ctx: ToolContext) -> dict:
         }
 
     a, b = summary(args.form_a), summary(args.form_b)
-    worse = None
+    sharper = verdict = None
     if a["blur"] is not None and b["blur"] is not None:
-        worse = f"form {args.form_b}" if b["blur"] < a["blur"] else f"form {args.form_a}"
-    return {"record_id": f"CMP-{args.form_a}-{args.form_b}", "a": a, "b": b, "blurrier": worse,
-            "note": "Higher blur value = sharper photo. Cite Q<n> for quality and F-ids for fields of each form."}
+        hi_, lo_ = (b, a) if b["blur"] > a["blur"] else (a, b)
+        sharper = f"form {hi_['form']}"
+        verdict = (f"Form {hi_['form']} is the SHARPER photo (sharpness score {hi_['blur']} vs {lo_['blur']}; "
+                   f"a higher score means sharper). Form {lo_['form']} is the blurrier one.")
+    return {"record_id": f"CMP-{args.form_a}-{args.form_b}", "a": a, "b": b, "sharper_photo": sharper, "verdict": verdict,
+            "note": "Use the verdict sentence as is. Cite Q<n> for quality and the F-ids of each form."}
 
 
 # ----------------------------------------------------------------------------- registry

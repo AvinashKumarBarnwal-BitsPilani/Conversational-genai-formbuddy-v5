@@ -44,7 +44,7 @@
       ],
       "rule_en": "Write the fax number with its area code, digits only, separated by spaces or hyphens.",
       "rule_hi": "एरिया कोड के साथ फ़ैक्स नंबर लिखें, केवल अंक, बीच में स्पेस या हाइफ़न।",
-      "example": "(336) 335-7392",
+      "example": "(022) 2345 6789",
       "validator": {
         "kind": "phone",
         "min_digits": 7,
@@ -64,7 +64,7 @@
       ],
       "rule_en": "Write a phone number with its area or country code. Use digits only, 7 to 13 of them.",
       "rule_hi": "एरिया या देश कोड के साथ फ़ोन नंबर लिखें। केवल अंक, 7 से 13 तक।",
-      "example": "(336) 335-7363",
+      "example": "98765 43210",
       "validator": {
         "kind": "phone",
         "min_digits": 7,
@@ -108,7 +108,7 @@
       ],
       "rule_en": "Write the time as HH:MM, in 24-hour form or with AM/PM.",
       "rule_hi": "समय HH:MM के रूप में लिखें, 24 घंटे वाला या AM/PM के साथ।",
-      "example": "17:46",
+      "example": "10:30",
       "validator": {
         "kind": "regex",
         "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d(\\s?(am|pm|AM|PM))?$"
@@ -145,7 +145,7 @@
       ],
       "rule_en": "Write the postal address: house or office, street, city, state. Put the PIN or ZIP in its own box if there is one.",
       "rule_hi": "डाक पता लिखें: मकान या ऑफ़िस, गली, शहर, राज्य। पिन के लिए अलग बॉक्स हो तो उसमें लिखें।",
-      "example": "30 East Broad Street, Columbus, Ohio",
+      "example": "12 MG Road, Bengaluru, Karnataka",
       "validator": {
         "kind": "text",
         "min_len": 3,
@@ -270,7 +270,7 @@
       ],
       "rule_en": "Write the full registered name of the company, department or organisation. Avoid abbreviations unless the form uses them.",
       "rule_hi": "कंपनी, विभाग या संस्था का पूरा पंजीकृत नाम लिखें। संक्षिप्त नाम तभी जब फ़ॉर्म में हो।",
-      "example": "R.J. Reynolds Tobacco Company",
+      "example": "Asha Traders Pvt Ltd",
       "validator": {
         "kind": "text",
         "min_len": 2,

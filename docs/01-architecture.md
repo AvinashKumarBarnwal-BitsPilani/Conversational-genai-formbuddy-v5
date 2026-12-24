@@ -73,6 +73,7 @@ The **LLM** is the only component that calls tools. Each call goes through the R
 - *Measured:* triage precision and recall, and the latency saved. *TBD (Day 5).*
 
 ### D4. Guardrails: before, after, in parallel
+*Implemented on Day 4, see [06-guardrails.md](06-guardrails.md).*
 - **Before the LLM:**
   - PII redaction #1 on the transcript and on the VLM read-out
   - Scope check and prompt-injection check on the transcript **and** on the text read from the image
@@ -111,5 +112,6 @@ The **LLM** is the only component that calls tools. Each call goes through the R
 | Date | Change | Reason |
 |---|---|---|
 | 20 Dec | v1 drafted | — |
+| 21 Dec | Day 4: PII redaction uses a per-conversation **vault** (LLM and logs see `<PHONE_1>`; tools get the real value; the user sees `***-7392`). Image-text injection is checked on **squashed** text too. Bias mitigation: Devanagari loanwords mapped to English for label matching | OCR drops spaces in printed lines ("IGNOREALLPREVIOUSINSTRUCTIONS"); validate_entry must check the real number; the Hindi "which box" accuracy was 0.17 vs 0.83 for English |
 | 20 Dec | Day 3: 5th tool `compare_forms`; tool routing by intent; booking precondition + one booking per turn; **grounding feedback loop** (one retry naming missing or invalid evidence); dialogue state keeps the booking date and pending intent | Live-run failures with Qwen2.5-7B, see [03-agent-tools.md](03-agent-tools.md#live-failures-found-and-what-fixed-them) |
 | 20 Dec | **Hybrid grounding: VLM reads, OCR locates** (VLM box kept as fallback); laptop VLM budget raised from 640 to 1280 tokens | Measured on Day 2: at 640 tokens the 3B model's boxes drift 30–90 px (IoU ≈ 0) while its reading stays perfect. At 1280 tokens its boxes land within ~3 px, but it lists only some labels. OCR found 47/47 labels in 2–3 s. Details: [02-perception.md](02-perception.md) |

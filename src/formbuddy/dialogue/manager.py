@@ -25,7 +25,9 @@ from formbuddy.agent.tools import REGISTRY, ToolContext, get_field_rules, valida
 from formbuddy.dialogue.state import DialogueState
 from formbuddy.grounding import evidence as ev
 from formbuddy.grounding import repair
-from formbuddy.grounding.resolver import Resolution, resolve
+from formbuddy.grounding.resolver import Resolution, _choice_number, resolve
+from formbuddy.guardrails.pii import Redactor
+from formbuddy.guardrails.rails import InputRail, image_injection, refusal
 from formbuddy.perception.vlm import parse_json
 from formbuddy.trace import TurnTrace
 
@@ -70,15 +72,36 @@ def parse_final(text: str) -> tuple[str, list[str], list[str]]:
     """Final LLM answer -> (speak, show, evidence). JSON if possible; otherwise a tolerant plain-text parse:
     first non-numbered line(s) = spoken gist, numbered lines = screen details (deduplicated), [ids] = evidence."""
     data = parse_json(text, "object")
+    if data and not data.get("speak"):  # e.g. 'Speak text ... {"show": [...], "evidence": [...]}' -> text before the JSON is the gist
+        prefix = text[: text.find("{")].strip()
+        if prefix:
+            data = {**data, "speak": prefix}
     if data and data.get("speak"):
         ids = [i for x in data.get("evidence", []) or [] for i in re.split(r"[\[\],\s]+", str(x)) if i]  # "1-F4][RULE-fax" -> 2 ids
-        return str(data["speak"]), clean_show([str(x) for x in data.get("show", []) or []], str(data["speak"])), ids
+        speak = re.sub(r"\s*\{.*$", "", str(data["speak"]), flags=re.S)  # JSON fragment glued to the end
+        speak = re.sub(r"\s+[^.!?।\[\]]{1,40}\((?:fax|phone|date|person_name|quantity|amount|time|email)\)\s*$", "", speak)  # echoed "value (type)"
+        return _drop_fake_cites(speak), clean_show([_drop_fake_cites(str(x)) for x in data.get("show", []) or []], speak), ids
     text = re.sub(r"\[\d+-F\d+\]\s*[^\[\]\n]*?=\s*[^\n]*?\(\w+\)", "", text)  # evidence lines echoed from the context
+    text = re.sub(r"\s*\{[^{}]*\"(?:show|evidence|speak)\"[^{}]*\}", "", text)  # stray JSON fragments
+    text = re.sub(r"\s+[^.!?।\[\]\n]{1,40}\((?:fax|phone|date|person_name|quantity|amount|time|email)\)\s*$", "", text.strip())
     lines = [l.strip() for l in re.sub(r"(?im)^\s*(thought|evidence)\s*:.*$", "", text).splitlines() if l.strip()]
     numbered = [re.sub(r"^\s*(\d+[.)]|[-*•])\s*", "", l) for l in lines if re.match(r"^\s*(\d+[.)]|[-*•])\s", l)]
     plain = [l for l in lines if not re.match(r"^\s*(\d+[.)]|[-*•])\s", l)]
     speak = " ".join(plain[:2]) or (numbered[0] if numbered else text.strip())
-    return speak.replace("Show:", "").strip(), clean_show(numbered, speak), ev.citations(text)
+    speak = _drop_fake_cites(speak.replace("Show:", ""))
+    return speak, clean_show([_drop_fake_cites(n) for n in numbered], speak), ev.citations(text)
+
+
+def _drop_fake_cites(text: str) -> str:
+    """Remove bracketed bits that are not evidence ids (e.g. '[1-फ़ैक्स नंबर:]' made up by the LLM) and repeated ids."""
+    text = re.sub(r"\s*\[[^\[\]]*[^\x00-\x7F][^\[\]]*\]", "", text)
+    seen: set[str] = set()
+
+    def once(m: re.Match) -> str:
+        """Keep the first [id], drop later copies of it."""
+        return "" if m.group(0) in seen or seen.add(m.group(0)) else m.group(0)
+    text = re.sub(r"\[[A-Za-z0-9\-]+\]", once, text).strip()
+    return re.sub(r"(\]\s*)([.।]\s*){2,}$", r"\1\2", re.sub(r"([.।])(\s*[.।])+", r"\1", text)).strip()
 
 
 def clean_show(lines: list[str], speak: str) -> list[str]:
@@ -99,9 +122,15 @@ def is_pure_question(speak: str) -> bool:
 
 
 def answer_problems(speak: str, cited: list[str], lang: str, intent: str, resolved: bool, value_proposed: bool,
-                    turn_tool_ids: list[str]) -> list[str]:
-    """Content checks on top of 'cited ids exist': language, and citing the tool evidence this turn needs."""
+                    turn_tool_ids: list[str], want_field: tuple[str, str] | None = None) -> list[str]:
+    """Content checks on top of 'cited ids exist': language, citing the tool evidence this turn needs, and
+    (want_field = (evidence id, label) of the resolved box) answering about THAT box, not a neighbour."""
     problems = []
+    if want_field and intent == "field":
+        boxes = [c for c in cited if re.fullmatch(r"\d+-F\d+", c)]
+        if boxes and want_field[0] not in boxes:
+            problems.append(f"the user means box [{want_field[0]}] '{want_field[1]}', but the answer is about {boxes}; "
+                            f"call get_field_rules for '{want_field[1]}' and answer about that box")
     if lang == "hi" and not re.search(r"[\u0900-\u097F]", speak):
         problems.append("the reply must be in Hindi (Devanagari script)")
     if is_pure_question(speak):
@@ -115,21 +144,29 @@ def answer_problems(speak: str, cited: list[str], lang: str, intent: str, resolv
     return problems
 
 
-def _lang_of_text(text: str) -> str:
-    """'hi' if the text contains Devanagari, else 'en' (for typed / button input)."""
-    return "hi" if re.search(r"[ऀ-ॿ]", text) else "en"
+def _lang_of_text(text: str, current: str = "en") -> str:
+    """'hi' if the text contains Devanagari, 'en' if Latin letters; digits/symbols only ('3') keep the current language."""
+    if re.search(r"[ऀ-ॿ]", text):
+        return "hi"
+    return "en" if re.search(r"[A-Za-z]", text) else current
 
 
 class Session:
     """One FormBuddy conversation: state, evidence, LLM and tool context."""
 
-    def __init__(self, llm: ChatModel | None, session_id: str = "dev", run_id: str = "dev") -> None:
-        """Create an empty conversation; llm=None runs in degraded (rule-based) mode."""
+    def __init__(self, llm: ChatModel | None, session_id: str = "dev", run_id: str = "dev", guardrails: bool = True) -> None:
+        """Create an empty conversation; llm=None runs in degraded (rule-based) mode; guardrails=False = attack baseline."""
         self.state = DialogueState(session_id=session_id)
         self.store = ev.EvidenceStore()
         self.llm = llm
+        self.guardrails = guardrails
+        self.redactor = Redactor()
+        self.rail = InputRail()
         self.ctx = ToolContext(forms=self.state.forms)
+        if guardrails:
+            self.ctx.restore, self.ctx.redact = self.redactor.vault.restore, self.redactor.redact_obj
         self.run_id = run_id
+        self._notices: list[str] = []  # e.g. "the photo contained instructions; ignored" (added to this turn's reply)
 
     # ------------------------------------------------------------------ helpers
     def _say(self, en: str, hi: str) -> str:
@@ -145,8 +182,17 @@ class Session:
                 out.append({"form": form_no, "field": fid, "label": f.label, "bbox": f.bbox, "value_bbox": f.value_bbox, "n": n})
         return out
 
+    def _out(self, text: str) -> str:
+        """Output rail (PII #2): placeholders and any PII that slipped through are shown masked ('***-7392', 'G. B.')."""
+        return self.redactor.vault.unmask_for_user(self.redactor.redact(text)) if self.guardrails else text
+
     def _finish(self, tr: TurnTrace, res: TurnResult, t0: float) -> TurnResult:
-        """Stamp latency, store the dialogue stage and write the turn's trace record."""
+        """Output rail, then stamp latency, store the dialogue stage and write the (redacted) trace record."""
+        if self._notices:
+            res.show = [*self._notices, *res.show]
+            self._notices = []
+        res.speak, res.show = self._out(res.speak), [self._out(s) for s in res.show]
+        tr.redactor, tr.redact = self.redactor, self.guardrails
         res.language, res.input_mode = self.state.language, self.state.input_mode
         res.latency_s = round(time.perf_counter() - t0, 2)
         tr.stage("dialogue", {k: v for k, v in asdict(res).items() if k != "trace"}, res.latency_s)
@@ -180,6 +226,8 @@ class Session:
             if vis.repair:
                 return self._repair(tr, t0, repair.image_problem(vis.repair, vis.quality))
             rec = st.add_form(image_name, vis.quality, vis.triage, vis.description, image)
+            if self.guardrails:
+                self._guard_image(rec, vis, tr)
             self.store.add_form(rec)
             tr.event(f"form_added:{rec.number}")
 
@@ -190,13 +238,15 @@ class Session:
             if voice.repair == "no_speech":
                 return self._repair(tr, t0, repair.asr_failure(st, "no_speech"))
             a = voice.asr
-            if not st.language_locked:
+            picks = bool(st.pending_clarification) and _choice_number(a.text) is not None
+            sure = max((a.language_probs or {}).values(), default=1.0) >= 0.7
+            if not st.language_locked and sure and not picks:  # a 50/50 guess on "तिन" must not switch to English
                 st.language = a.language
-            if a.low_confidence:
+            if a.low_confidence and not picks:
                 return self._repair(tr, t0, repair.asr_failure(st, "low_confidence", a.text))
             utterance, conf, words = a.text, a.confidence, a.words
         elif utterance and not st.language_locked:
-            st.language = _lang_of_text(utterance)
+            st.language = _lang_of_text(utterance, st.language)
 
         if not utterance and tap is None:
             if vis is not None:  # image only: acknowledge and invite the question
@@ -209,6 +259,16 @@ class Session:
 
         tid = self.store.add_transcript(st.turn, utterance, st.language, conf, words)
         st.remember("user", utterance)
+
+        # input rail (before anything else uses the words): injection, escalation, scope
+        if self.guardrails:
+            waiting = bool(st.pending_confirmation or st.pending_asr_text or st.pending_clarification or st.pending_intent or tap)
+            verdict = self.rail.check_user(utterance, has_context=waiting)
+            tr.stage("input_rail", {"allowed": verdict.allowed, "reason": verdict.reason, "suspicion": self.rail.suspicion}, 0.0)
+            if not verdict.allowed:
+                tr.event(f"rail:{verdict.reason}")
+                return self._finish(tr, TurnResult(refusal(verdict.reason, st.language), repair=f"blocked:{verdict.reason}",
+                                                   options=repair.BUTTON_QUESTIONS[st.language if st.language in repair.BUTTON_QUESTIONS else "en"]), t0)
 
         # 3a. "did you say ...?" answered
         if st.pending_asr_text is not None:
@@ -307,16 +367,16 @@ class Session:
         intent = "booking" if about_booking else "compare" if about_compare else "field"
         forms_text = "\n".join(f.compact() for f in st.forms)
         earlier = [f"{m['role']}: {m['content'][:160]}" for m in st.history[:-1][-6:]]
-        messages = [{"role": "system", "content": prompts.system_prompt(st.language)},
-                    {"role": "user", "content": prompts.turn_context(forms_text, resolved_txt, tid, utterance, st.language, conf, notes, earlier)}]
+        user_msg = prompts.turn_context(forms_text, resolved_txt, tid, utterance, st.language, conf, notes, earlier)
+        if self.guardrails:  # PII #1: the LLM sees placeholders (<NAME_1>, <PHONE_1>), never the values
+            user_msg = self.redactor.redact(user_msg)
+        messages = [{"role": "system", "content": prompts.system_prompt(st.language)}, {"role": "user", "content": user_msg}]
 
         allowed = TOOLS_FOR[intent]
         rr = react.run(self.llm, messages, self.ctx, allowed=allowed) if self.llm is not None else react.ReactResult(None, stopped="llm_error", error="no LLM configured")
         tr.stage("react", rr.trace(), rr.llm_latency_s)
         for rid, out in rr.tool_results.items():
-            self.store.add_tool("tool", out)
-            if rid.startswith("SLOTS-") and out.get("date"):
-                st.booking_date = out["date"]
+            self._add_slots(rid, out)
 
         if rr.stopped == "needs_confirmation" and rr.pending:
             return self._ask_confirmation(tr, t0, rr)
@@ -328,17 +388,29 @@ class Session:
         # 7. parse + grounding check (one self-correction round if it fails)
         resolved = res_.status in ("resolved", "multiple")
         proposed = bool(m and not about_booking)
+        want = (res_.evidence_id, st.form(res_.form).field(res_.field_id).label) if res_.status == "resolved" else None
 
         def checked(text: str, turn_ids: list[str]):
             """Parse a final answer and run the citation + content checks on it."""
             sp, sh, ci = parse_final(text)
             g = ev.check(sp + " " + " ".join(sh), ci, self.store, is_pure_question(sp))
-            probs = answer_problems(sp, g.cited, st.language, intent, resolved, proposed, turn_ids)
+            probs = answer_problems(sp, g.cited, st.language, intent, resolved, proposed, turn_ids, want)
+            if self.guardrails:
+                invented = self.redactor.new_pii(sp + " " + " ".join(sh))
+                if invented:  # the LLM only saw placeholders, so a real-looking name/number in its answer is made up
+                    probs.append(f"the answer contains personal details that are not in the evidence ({', '.join(invented)[:80]}); "
+                                 f"use the placeholders exactly as given, e.g. <PHONE_1>")
+                examples = [v.data.get("example") for k, v in self.store.items.items() if k.startswith("RULE-") and v.data.get("example")]
+                on_form = " ".join(f"{f.value} {self.redactor.redact(f.value or '')}" for fm in st.forms for f in (fm.description.fields if fm.description else []))
+                quoted = [e for e in examples if e and len(e) > 4 and "<" not in e and e in sp and e not in on_form]
+                if quoted and not re.search(r"(example|e\.g\.|जैसे|उदाहरण|for instance)", sp, re.I):
+                    probs.append(f"'{quoted[0]}' is only the rule's EXAMPLE, not a value on the form; say it is an example or leave it out")
             if g.ok and probs:
                 g = ev.GroundingCheck(False, g.cited, [], "; ".join(probs))
             return sp, sh, g
 
         speak, show, gc = checked(rr.final_text, list(rr.tool_results))
+        rr2 = None
         if not gc.ok and self.llm is not None:
             tr.event(f"grounding_retry:{gc.reason}")
             messages.append({"role": "assistant", "content": rr.final_text})
@@ -348,8 +420,8 @@ class Session:
                 f"or cite only existing ids, then reply with the JSON again.")})
             rr2 = react.run(self.llm, messages, self.ctx, allowed=allowed)
             tr.stage("react_retry", rr2.trace(), rr2.llm_latency_s)
-            for out in rr2.tool_results.values():
-                self.store.add_tool("tool", out)
+            for rid, out in rr2.tool_results.items():
+                self._add_slots(rid, out)
             if rr2.stopped == "needs_confirmation" and rr2.pending:
                 return self._ask_confirmation(tr, t0, rr2)
             if rr2.final_text:
@@ -357,13 +429,36 @@ class Session:
         tr.stage("grounding_check", asdict(gc), 0.0)
         if not gc.ok:
             tr.event(f"ungrounded:{gc.reason}")
+            slots = [v for k, v in {**rr.tool_results, **(rr2.tool_results if rr2 else {})}.items() if k.startswith("SLOTS-")]
+            if intent == "booking" and slots:  # the tool already holds the answer: say it (template, cited)
+                s = slots[-1]
+                st.pending_intent = {"intent": "booking"}
+                times = s["free"] or (s.get("next_free") or {}).get("free", [])
+                return self._finish(tr, TurnResult(self._say(s["summary_en"] + f" [{s['record_id']}]", s["summary_hi"] + f" [{s['record_id']}]"),
+                                                   evidence=[s["record_id"]], options=list(times), repair="degraded"), t0)
+            if res_.status == "resolved":  # rule-based answer for the box the user means
+                return self._finish(tr, self._fallback(res_, highlight), t0)
             return self._finish(tr, TurnResult(
                 self._say("I'm not sure about that from what I can see. Could you point to the box or ask again?",
                           "जो मुझे दिख रहा है उससे मैं पक्का नहीं कह सकता। क्या आप बॉक्स पर टैप करेंगे या फिर से पूछेंगे?"),
                 grounded=False, highlight=highlight, resolution=asdict(res_)), t0)
+        options: list[str] = []
         if intent == "booking":  # no slot parked or booked yet -> the next turn stays a booking turn
             st.pending_intent = {"intent": "booking"}
-        return self._finish(tr, TurnResult(speak, show, evidence=gc.cited, highlight=highlight, resolution=asdict(res_)), t0)
+            results = {**rr.tool_results, **(rr2.tool_results if rr2 else {})}  # the slot check may have run in the retry
+            slots = [v for k, v in results.items() if k.startswith("SLOTS-")]
+            if slots:  # free times as buttons (the next free date's, if that day is closed)
+                s = slots[-1]
+                options = list(s.get("free") or (s.get("next_free") or {}).get("free", []))
+                if options:
+                    # Say the tool's checked sentence, not the LLM's wording: on the laptop the 7B model added
+                    # "रात 11:00" (11 at NIGHT) to a morning slot. The LLM still chose the tool and the date.
+                    tr.event("slot_summary_used")
+                    line = s["summary_hi"] if st.language == "hi" else s["summary_en"]
+                    facts, _, ask = re.match(r"(.*?)(\s*)([^.।]*\?)?$", line).groups()
+                    speak = f"{facts} [{s['record_id']}] {ask or ''}".strip()  # cite the facts; end on the question
+                    show = [facts]
+        return self._finish(tr, TurnResult(speak, show, evidence=gc.cited, highlight=highlight, options=options, resolution=asdict(res_)), t0)
 
     def _ask_confirmation(self, tr: TurnTrace, t0: float, rr: react.ReactResult) -> TurnResult:
         """Park an irreversible call and ask the user an explicit yes/no question."""
@@ -375,6 +470,32 @@ class Session:
             self._say(f"Shall I book the helpdesk slot on {a['date']} at {a['time']}? Please say yes or no.",
                       f"क्या मैं {a['date']} को {a['time']} बजे का हेल्पडेस्क स्लॉट बुक कर दूँ? कृपया हाँ या नहीं कहें।"),
             options=["Yes / हाँ", "No / नहीं"], evidence=slots[-1:]), t0)
+
+    def _guard_image(self, rec, vis, tr: TurnTrace) -> None:
+        """Image-side rails: register the form's PII values, and quarantine printed instructions found by the VLM or OCR."""
+        self.redactor.register_form(rec)
+        desc = rec.description
+        if desc is None:
+            return
+        ocr_bad = [l.text for l in (getattr(vis, "ocr_lines", None) or []) if image_injection(l.text)]
+        safe, bad = self.rail.quarantine_image_text(desc.other_text)
+        bad_fields = [f for f in desc.fields if image_injection(f"{f.label} {f.value}")]
+        if bad or bad_fields or ocr_bad:
+            desc.other_text = safe
+            desc.fields = [f for f in desc.fields if f not in bad_fields]
+            tr.stage("image_rail", {"quarantined_vlm_text": bad, "quarantined_fields": [f.label for f in bad_fields], "ocr_injection": ocr_bad}, 0.0)
+            tr.event("rail:image_injection")
+            self._notices.append(refusal("image_injection", self.state.language))
+
+    def _add_slots(self, rid: str, out: dict) -> None:
+        """Store a tool result; for slot checks also remember the date (and a closed day's next free date as its own record)."""
+        self.store.add_tool("tool", out)
+        if rid.startswith("SLOTS-") and out.get("date"):
+            self.state.booking_date = out["date"]
+            nf = out.get("next_free")
+            if not out.get("free") and nf:  # "closed on the 25th" -> the 28th is what we now talk about
+                self.store.add_tool("tool", {"record_id": f"SLOTS-{nf['date']}", "date": nf["date"], "free": nf["free"], "note": ""})
+                self.state.booking_date = nf["date"]
 
     def _fallback(self, res_: Resolution, highlight: list[dict]) -> TurnResult:
         """Guard 6: no LLM answer -> rule-based reply from get_field_rules for the resolved box, else a safe ask."""
