@@ -38,11 +38,12 @@ numpy==2.5.5            # Arrays for audio and images
 ollama==0.6.5           # Python client for the Ollama server running Qwen2.5-7B-Instruct (chat + JSON tool calls)
 indic_transliteration==2.3.117  # Devanagari -> Latin, so a spoken "देट वाला box" can be matched to the printed label "DATE:"
 
-# ---------------------------------------------------------------- Day 4 · response, guardrails, UI (planned)
-# num2words             # Numbers/dates/currency -> words in Hindi and English, so TTS reads "25" as "पच्चीस" / "twenty-five"
-# presidio-analyzer     # PII detection (names, phone numbers, emails) in transcripts, VLM output, tool output, logs
-# presidio-anonymizer   # Replaces detected PII with placeholders before anything is stored or shown
-# gradio                # Basic web UI: mic recording, image upload/tap, chat, audio reply, marked image
+# ---------------------------------------------------------------- Day 4 · response, guardrails, UI
+num2words==0.5.14       # Numbers/dates/currency -> English words for TTS (Hindi words come from our own table: num2words has no Hindi)
+spacy==3.8.21           # NER for person names in PII redaction (with regex + form structure)
+# NER model (pip wheel from the spaCy release page, 12 MB):
+#   python -m spacy download en_core_web_sm      (en_core_web_sm 3.8.0)
+gradio==6.34.0          # Basic web UI: mic, photo upload + tap on the box, chat, spoken reply, marked image, details
 
 # ---------------------------------------------------------------- Day 5 · evaluation (planned)
 # jiwer                 # Word error rate (WER) for ASR, per language group (hi / en / code-mixed)

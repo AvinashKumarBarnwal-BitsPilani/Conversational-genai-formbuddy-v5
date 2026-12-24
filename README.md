@@ -29,8 +29,8 @@ A citizen shows FormBuddy a photo of a scanned form and asks by voice, *"Yeh box
 | 02 | [Perception pipeline](docs/02-perception.md) | T2 / R2: VAD, ASR, image quality, CLIP triage, OCR + VLM, trace log | ✅ Day 2 |
 | 03 | [LLM core, tools and ReAct](docs/03-agent-tools.md) | T3 / R3: 5 tools, JSON schemas + Pydantic, ReAct with 6 guards, parallel calls, confirmation gate, live-run failures | ✅ Day 3 |
 | 04 | [Grounding and repair](docs/04-grounding-repair.md) | T4 / R4: evidence IDs + citation check, "this box" resolver, repair paths R1–R3, two-form references | ✅ Day 3 |
-| 05 | Multimodal response | T5 / R5 | ⬜ Day 4 |
-| 06 | Responsible-AI guardrails | T6 / R6 | ⬜ Day 4 |
+| 05 | [Multimodal response](docs/05-response.md) | T5 / R5: spoken gist (≤ 2 sentences, numbers/dates/₹ as words in hi/en), MMS-TTS, marked image, buttons, steps, table; basic Gradio UI | ✅ Day 4 |
+| 06 | [Responsible-AI guardrails](docs/06-guardrails.md) | T6 / R6: input rail (scope, injection incl. text in images, escalation), PII vault at 3 points, confirmation, attack suite before/after, false blocks, bias probe | ✅ Day 4 |
 | 07 | Evaluation | T7 / R7 | ⬜ Day 5 |
 | 08 | Submission (report, demo, notebook) | T8 / R8 | ⬜ Day 5 |
 
@@ -54,7 +54,10 @@ pip install -r requirements.txt && pip install -e .
 copy .env.example .env                              # set FUNSD_DIR to your FUNSD download
 python scripts/build_tool_data.py
 python scripts/download_models.py   # ~9.5 GB, set HF_HOME in .env to choose the drive
+python -m spacy download en_core_web_sm
+ollama pull qwen2.5:7b-instruct-q4_K_M
 pytest -q
+python app/ui.py                     # basic UI on http://127.0.0.1:7860
 ```
 The Colab notebook (`notebooks/`) is added on Day 5.
 
@@ -65,7 +68,9 @@ data/tool_db/   mock tool data: field rules (en+hi), form types, helpdesk slots 
 data/audio/     recording script (raw recordings are not committed)
 docs/           one doc per task (architecture diagram D6 added on Day 5)
 scripts/        data / tool-DB builders, evaluation runners
-src/formbuddy/  package: data/, tools/, perception/, agent/, grounding/, dialogue/, pipeline.py, trace.py (guardrails/, response/ on Day 4)
+app/            Gradio UI
+eval/           attack suite + harmless inputs (test set added on Day 5)
+src/formbuddy/  package: data/, tools/, perception/, agent/, grounding/, dialogue/, guardrails/, response/, pipeline.py, trace.py
 tests/          pytest unit tests
 results/        measured outputs (JSON/CSV) quoted in the docs and report
 ```

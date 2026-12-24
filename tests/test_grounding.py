@@ -23,7 +23,7 @@ def _state(n_forms: int = 1) -> DialogueState:
     ("what goes here?", (190, 414), "F4", "tap"),  # tap on the DATE value
     ("What do I write in FAX NUMBER?", None, "F2", "label"),
     ("Yeh DATE wala box mein kya likhna hai?", None, "F4", "label"),
-    ("ये देट वाला बोक्स में क्या लिखना है?", None, "F4", "type"),  # Whisper-small output: "date" heard as "देट"
+    ("ये देट वाला बोक्स में क्या लिखना है?", None, "F4", "label"),  # Whisper-small's "देट" -> "date" (loanword map) -> label DATE:
     ("तारीख वाले खाने में क्या भरना है?", None, "F4", "type"),  # Hindi word for date
     ("FACTS NUMBER में क्या भरना है?", None, "F2", "type"),  # turbo's mishearing of FAX -> fax kind
 ])
@@ -93,10 +93,26 @@ def test_turn_happy_path_is_grounded_and_highlights_box(session):
 
 
 def test_turn_with_invented_evidence_asks_instead(session):
-    """A reply citing evidence that does not exist is replaced by a question (no confident wrong answer)."""
+    """Invented evidence, box unknown -> a question instead of a confident wrong answer."""
+    s = session([reply('{"speak": "Write your PAN number [1-F9].", "show": [], "evidence": ["1-F9"]}')])
+    r = s.handle_turn(text="What is this form for?")
+    assert not r.grounded and r.speak.endswith("?")
+
+
+def test_invented_evidence_for_known_box_falls_back_to_its_rule(session):
+    """Invented evidence, box known -> the rule-based answer for THAT box (cited from the tool), not the made-up one."""
     s = session([reply('{"speak": "Write your PAN number [1-F9].", "show": [], "evidence": ["1-F9"]}')])
     r = s.handle_turn(text="What goes in FAX NUMBER?")
-    assert not r.grounded and r.speak.endswith("?")
+    assert r.repair == "degraded" and "PAN" not in r.speak and any(e.startswith("RULE-") for e in r.evidence)
+
+
+def test_answer_about_a_neighbour_box_is_rejected():
+    """The user picked box 3 (TO:) but the answer cites the FAX NUMBER box -> check fails (seen in the UI test)."""
+    from formbuddy.dialogue.manager import answer_problems
+
+    probs = answer_problems("Write the fax number [1-F4][RULE-fax].", ["1-F4", "RULE-fax"], "en", "field", True, False,
+                            ["RULE-fax"], ("1-F3", "TO:"))
+    assert any("1-F3" in p for p in probs)
 
 
 def test_low_asr_confidence_confirm_then_buttons(session):
@@ -246,3 +262,43 @@ def test_bare_yes_during_booking_lists_free_times(session):
     s.handle_turn(text="Book a helpdesk slot on 28 December")
     r = s.handle_turn(text="yes")
     assert "Which time" in r.speak and r.evidence == ["SLOTS-2026-12-28"] and len(s.llm.calls) == 2
+
+
+@pytest.mark.parametrize("raw, want", [
+    ('दिनांक सही है [1-F6]. {"show": ["x"], "evidence": ["1-F6"]}', "दिनांक सही है [1-F6]."),
+    ('{"speak": "Write it as shown [1-F4]. 335-7392 (fax)", "show": [], "evidence": ["1-F4"]}', "Write it as shown [1-F4]."),
+])
+def test_parse_final_strips_json_tails_and_echoes(raw, want):
+    """Spoken text loses glued JSON fragments and echoed 'value (type)' tails (Day 3 review)."""
+    from formbuddy.dialogue.manager import parse_final
+
+    assert parse_final(raw)[0] == want
+
+
+def test_booking_question_offers_free_times_as_buttons(session):
+    """When the bot asks which time, the free times come back as option buttons and a screen line."""
+    s = session([reply("", call("check_slot_availability", date="2026-12-28")),
+                 reply('{"speak": "Which time works for you?", "show": [], "evidence": ["SLOTS-2026-12-28"]}')])
+    r = s.handle_turn(text="Book a helpdesk slot on 28 December")
+    assert r.options and all(":" in o for o in r.options) and r.show[0].startswith("Free times on 28 December 2026")
+
+
+def test_spoken_number_variants_pick_the_option():
+    """Whisper writes a short spoken 'तीन' as 'तिन'; that still picks option 3."""
+    from formbuddy.grounding.resolver import _choice_number
+
+    assert _choice_number("तिन") == 3 and _choice_number("थ्री") == 3 and _choice_number("box 3 की बात कर रहा हूँ") == 3
+
+
+def test_fake_citations_are_dropped():
+    """'[1-फ़ैक्स नंबर:]' is not an evidence id; repeated ids are shown once."""
+    from formbuddy.dialogue.manager import _drop_fake_cites
+
+    assert _drop_fake_cites("Write it [RULE-fax] [1-फ़ैक्स नंबर:] here [RULE-fax][1-F4]") == "Write it [RULE-fax] here [1-F4]"
+
+
+def test_misheard_box_still_means_this_box():
+    """Whisper wrote 'इस पोक्स में क्या लिखना है?' in the UI test; that is still 'this box' (-> clarification, not a guess)."""
+    from formbuddy.grounding.resolver import DEICTIC, _has_any
+
+    assert _has_any("इस पोक्स में क्या लिखना है?", DEICTIC)

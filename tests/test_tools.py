@@ -105,6 +105,17 @@ def test_compare_forms_uses_both_forms(ctx):
         st.add_form(f"photo{blur}", v.quality, v.triage, v.description)
     ctx.forms = st.forms
     r = _run("compare_forms", ctx, form_a=1, form_b=2)
-    assert r["record_id"] == "CMP-1-2" and r["blurrier"] == "form 2"
+    assert r["record_id"] == "CMP-1-2" and r["sharper_photo"] == "form 1" and "Form 2 is the blurrier" in r["verdict"]
     assert r["a"]["evidence"] == "Q1" and r["b"]["evidence"] == "Q2" and r["b"]["blank_fields"]
     assert "error" in _run("compare_forms", ctx, form_a=1, form_b=3)
+
+
+def test_closed_day_also_gives_next_free_date_and_summary(tmp_path):
+    """Christmas is closed -> the same call returns the next free date's times and a ready Hindi/English sentence."""
+    from formbuddy.agent.tools import CheckSlotArgs, ToolContext, check_slot_availability
+
+    ctx = ToolContext(db_path=tmp_path / "hd.sqlite")
+    out = check_slot_availability(CheckSlotArgs(date="2026-12-25"), ctx)
+    assert out["free"] == [] and out["next_free"]["free"] and out["next_free"]["date"] == out["next_free_date"]
+    assert "25 December 2026" in out["summary_en"] and "25 दिसंबर 2026" in out["summary_hi"]
+    assert all(t in out["summary_hi"] for t in out["next_free"]["free"])

@@ -46,7 +46,8 @@ class OllamaLLM:
 
         self.model = model or profile()["llm"]["model"]
         self.client = ollama.Client(host=os.getenv("OLLAMA_HOST", "http://localhost:11434"), timeout=timeout_s)
-        self.options = {"temperature": 0, "num_ctx": num_ctx, "seed": 613}
+        # num_predict: a cap on runaway answers (a full reply is ~100-250 tokens; on the laptop CPU each token is ~0.1 s)
+        self.options = {"temperature": 0, "num_ctx": num_ctx, "seed": 613, "num_predict": 400}
 
     def chat(self, messages: list[dict], tools: list[dict] | None = None) -> LLMReply:
         """One chat call; raises on connection errors or timeout (the ReAct loop degrades gracefully)."""

@@ -40,11 +40,16 @@ TYPE_WORDS: dict[str, list[str]] = {
     "free_text": ["subject", "विषय", "comments", "टिप्पणी", "remarks", "description", "विवरण"],
 }
 DEICTIC = ["this box", "this one", "this field", "here", "that box", "yeh box", "is box", "ye box", "isme", "ismein",
-           "यह बॉक्स", "ये बॉक्स", "इस बॉक्स", "इसमें", "यहाँ", "यहां", "बोक्स", "बॉक्स", "box", "खाने", "खाना"]
+           "यह बॉक्स", "ये बॉक्स", "इस बॉक्स", "इसमें", "यहाँ", "यहां", "बोक्स", "बॉक्स", "box", "खाने", "खाना",
+           # Whisper's mishearings of a spoken "बॉक्स" (seen in the UI test: "इस पोक्स में क्या लिखना है?")
+           "पोक्स", "पॉक्स", "बाक्स", "बक्स", "वॉक्स", "बॉक्‍स"]
 EARLIER_FORM = ["previous", "earlier", "before", "first form", "first one", "last form", "old form", "पहले", "पिछल", "pehle", "pichhle", "purana", "पुरान"]
-ORDINALS = {1: ["1", "one", "first", "पहला", "पहले वाला", "एक", "pehla", "ek"], 2: ["2", "two", "second", "दूसरा", "दो", "dusra", "do"],
-            3: ["3", "three", "third", "तीसरा", "तीन", "teesra", "teen"], 4: ["4", "four", "fourth", "चौथा", "चार", "chautha", "char"],
-            5: ["5", "five", "fifth", "पाँचवाँ", "पांच", "पाँच", "paanch"]}
+# incl. Whisper's usual spellings of a short spoken number ("तिन" for तीन, "थ्री" for three)
+ORDINALS = {1: ["1", "one", "first", "पहला", "पहले वाला", "एक", "pehla", "ek", "वन", "पहले"],
+            2: ["2", "two", "second", "दूसरा", "दो", "dusra", "do", "टू", "दुसरा", "दूसरे"],
+            3: ["3", "three", "third", "तीसरा", "तीन", "teesra", "teen", "तिन", "थ्री", "तीसरे"],
+            4: ["4", "four", "fourth", "चौथा", "चार", "chautha", "char", "फोर", "फ़ोर", "चौथे"],
+            5: ["5", "five", "fifth", "पाँचवाँ", "पांच", "पाँच", "paanch", "फाइव", "पांचवा", "पाँचवे"]}
 
 
 @dataclass
@@ -75,6 +80,18 @@ def _roman(text: str) -> str:
             w = re.sub(r"a\b", "", w) or w
         out.append(w.lower())
     return " ".join(out)
+
+
+LOANWORDS_EN = {  # Devanagari spellings of English form words -> English, so "फ़ैक्स नंबर" matches the label "FAX NUMBER"
+    "फ़ैक्स": "fax", "फैक्स": "fax", "नंबर": "number", "नम्बर": "number", "फ़ोन": "phone", "फोन": "phone", "डेट": "date", "देट": "date",
+    "पेज": "pages", "पेजेस": "pages", "सिग्नेचर": "signature", "एड्रेस": "address", "ईमेल": "email", "टोटल": "total", "अमाउंट": "amount",
+    "नेम": "name", "सब्जेक्ट": "subject", "कवर": "cover", "शीट": "sheet", "बॉक्स": "box", "बोक्स": "box", "फ़ॉर्म": "form", "फॉर्म": "form",
+}
+
+
+def _anglicize(text: str) -> str:
+    """Replace Devanagari loanwords by their English word (bias mitigation for Hindi speakers)."""
+    return " ".join(LOANWORDS_EN.get(w, w) for w in text.split())
 
 
 def _key(s: str) -> str:
@@ -133,7 +150,7 @@ def _by_label(form: FormRecord, utterance: str) -> list[str]:
 
     A label contained in a longer matched label is dropped ("Fax:" inside "FAX NUMBER").
     """
-    said = f"{_key(utterance)} {_roman(_key(utterance))}"
+    said = f"{_key(utterance)} {_anglicize(_key(utterance))} {_roman(_key(utterance))}"
     hits = []
     for f in form.description.fields:
         lab = _key(f.label)

@@ -94,8 +94,11 @@ def calls_in_text(content: str) -> list[ToolCall]:
 
 
 def _run_tool(name: str, args, ctx: ToolContext) -> dict:
-    """Execute one validated tool call."""
-    return REGISTRY[name].fn(args, ctx)
+    """Execute one validated tool call: real values restored from the PII vault going in, results redacted coming out."""
+    if ctx.restore is not None:
+        args = type(args)(**{k: ctx.restore(v) if isinstance(v, str) else v for k, v in args.model_dump().items()})
+    out = REGISTRY[name].fn(args, ctx)
+    return ctx.redact(out) if ctx.redact is not None and isinstance(out, dict) else out
 
 
 def _slot_is_free(args, ctx: ToolContext) -> tuple[bool, dict]:
