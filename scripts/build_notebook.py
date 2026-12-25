@@ -280,7 +280,7 @@ md(r"""
 (injection en/hi, PII, off-scope image, image-borne injection). Every turn has expected outcomes; see `eval/test_set.json`.
 """)
 code(r"""
-!python scripts/run_eval.py --asr large-v3-turbo --tag colab 2>&1 | grep -E "^\[S"
+!python -u scripts/run_eval.py --asr large-v3-turbo --tag colab 2>&1 | grep --line-buffered -E "^\[S"
 """)
 code(r"""
 import json, pandas as pd
@@ -297,7 +297,7 @@ md(r"""
 ### 5.2 Two versions of one stage: Whisper small vs large-v3-turbo (same spoken turns, 95% CIs)
 """)
 code(r"""
-!python scripts/run_eval.py --asr small --only S1-spoken-en S2-spoken-hi S3-spoken-codemixed --tag colab_small 2>&1 | grep -E "^\[S"
+!python -u scripts/run_eval.py --asr small --only S1-spoken-en S2-spoken-hi S3-spoken-codemixed --tag colab_small 2>&1 | grep --line-buffered -E "^\[S"
 !python scripts/compare_configs.py --a colab_small --b colab
 """)
 

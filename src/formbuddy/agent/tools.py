@@ -171,6 +171,8 @@ class ToolContext:
     today: date = field(default_factory=date.today)
     restore: Callable[[str], str] | None = None  # PII vault: placeholder -> real value, applied to tool arguments
     redact: Callable[[Any], Any] | None = None  # PII redaction of tool results before the LLM / logs see them
+    value_sources: str | None = None  # text the user said + values on the form: validate_entry checks only these (None = no check)
+    date_hint: str | None = None  # YYYY-MM-DD the user named this turn: slot tools fix a wrong year with it
 
 
 def _rid(prefix: str, *parts: Any) -> str:

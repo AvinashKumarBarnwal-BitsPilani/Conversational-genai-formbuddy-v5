@@ -154,7 +154,9 @@ def _by_label(form: FormRecord, utterance: str) -> list[str]:
     hits = []
     for f in form.description.fields:
         lab = _key(f.label)
-        if len(lab) < 3:
+        if len(lab) < 3:  # "To", "Re": only as a whole word right before box/field/वाला ("the To box"; T7 failure V24)
+            if lab and re.search(rf"(?<![\w]){re.escape(lab)}\s+(?:box|field|wala|wale|वाला|वाले|बॉक्स|फ़ील्ड)", _key(utterance)):
+                hits.append((lab, f.id))
             continue
         s = fuzz.partial_ratio(lab, said) if len(lab) <= len(said) else 0
         if s >= NAME_MATCH:
@@ -205,6 +207,11 @@ def resolve(state: DialogueState, utterance: str = "", tap: tuple[float, float] 
     for method, ids in (("label", _by_label(form, utterance)), ("type", _by_type(form, utterance))):
         if len(ids) == 1:
             return Resolution("resolved", form.number, ids[0], method=method)
+        if method == "label" and len(ids) > 1 and _label_groups(form, ids) == 1:
+            # the same label printed twice (sender PHONE and recipient PHONE): the filling rule is the same, so answer
+            # for both instead of asking "1. PHONE: 2. PHONE:" (T7 failure V08)
+            return Resolution("multiple", form.number, candidates=[(form.number, i) for i in ids[:4]], method=method,
+                              note=f"the label '{form.field(ids[0]).label}' is printed {len(ids)} times; the rule is the same for each")
         if method == "label" and len(ids) > 1 and _label_groups(form, ids) == len(ids):
             return Resolution("multiple", form.number, candidates=[(form.number, i) for i in ids[:4]], method=method,
                               note="the user named several different fields")

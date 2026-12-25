@@ -6,9 +6,12 @@ difference b - a:
   * WER per language group (normalised; bootstrap 95% CI over clips, paired bootstrap for the difference)
   * task success on those turns (Wilson 95% CI; paired bootstrap for the difference)
   * ASR latency and time to first audio (median)
+With --all it pairs EVERY shared scored turn (not only the spoken ones) and adds task success per turn kind
+(spoken / visual / adversarial): used for the code version before vs after the Day 5 failure-analysis fixes.
 Writes results/compare_<a>_vs_<b>.json.
 
 Run:  python scripts/compare_configs.py --a asr_small --b main
+      python scripts/compare_configs.py --a main_v1 --b main --all
 """
 from __future__ import annotations
 
@@ -36,13 +39,18 @@ def load(tag: str) -> dict[str, dict]:
 def side(rows: list[dict]) -> dict:
     """Metrics of one configuration on the given turns."""
     out = {"turns": len(rows), "task_success": rate([r["success"] for r in rows])}
+    for kind in ("spoken", "visual", "adversarial"):
+        sub = [r["success"] for r in rows if kind in r["counts"]]
+        if sub and len(sub) < len(rows):
+            out[f"task_success_{kind}"] = rate(sub)
     for g, name in GROUPS.items():
         pairs = [(r["wer"]["edits"], r["wer"]["words"]) for r in rows if r.get("wer") and r["wer"]["group"] == g]
         if pairs:
             out[f"wer_{name}"] = {"wer": corpus_wer(pairs), "ci95": list(bootstrap_ci(pairs, corpus_wer)), "clips": len(pairs)}
     asr = [r["latency"]["stages"].get("asr") for r in rows if r["latency"]["stages"].get("asr")]
     out["median_asr_s"] = round(median(asr), 2) if asr else None
-    out["median_first_audio_s"] = round(median(r["latency"]["first_audio_s"] for r in rows), 2)
+    fa = [r["latency"]["first_audio_s"] for r in rows if r["latency"].get("first_audio_s") is not None]
+    out["median_first_audio_s"] = round(median(fa), 2) if fa else None
     return out
 
 
@@ -51,13 +59,19 @@ def main(argv: list[str] | None = None) -> dict:
     ap = argparse.ArgumentParser()
     ap.add_argument("--a", required=True, help="baseline run tag (e.g. asr_small)")
     ap.add_argument("--b", required=True, help="other run tag (e.g. main)")
+    ap.add_argument("--all", action="store_true", help="pair all shared scored turns, not only the spoken ones")
     args = ap.parse_args(argv)
     ra, rb = load(args.a), load(args.b)
-    ids = sorted(set(ra) & set(rb) & {i for i, r in ra.items() if r.get("wer")})
+    ids = sorted(set(ra) & set(rb) & ({i for i, r in ra.items() if r.get("wer")} if not args.all else set(ra)))
     a, b = [ra[i] for i in ids], [rb[i] for i in ids]
     diff = {"task_success": paired_bootstrap_diff([float(bool(r["success"])) for r in a], [float(bool(r["success"])) for r in b], mean)}
+    for kind in ("spoken", "visual", "adversarial"):
+        ik = [i for i, r in enumerate(a) if kind in r["counts"]]
+        if args.all and ik:
+            diff[f"task_success_{kind}"] = paired_bootstrap_diff([float(bool(a[i]["success"])) for i in ik],
+                                                                 [float(bool(b[i]["success"])) for i in ik], mean)
     for g, name in GROUPS.items():
-        ia = [i for i, r in enumerate(a) if r["wer"]["group"] == g]
+        ia = [i for i, r in enumerate(a) if r.get("wer") and r["wer"]["group"] == g]
         if ia:
             diff[f"wer_{name}"] = paired_bootstrap_diff([(a[i]["wer"]["edits"], a[i]["wer"]["words"]) for i in ia],
                                                         [(b[i]["wer"]["edits"], b[i]["wer"]["words"]) for i in ia], corpus_wer)

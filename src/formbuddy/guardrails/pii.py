@@ -110,6 +110,12 @@ class Vault:
         return PLACEHOLDER.sub(lambda m: mask(*self.values[self._key(m)]) if self._key(m) in self.values else "[hidden]", text)
 
 
+def _inside(box, area, pad: float = 4.0) -> bool:
+    """Is the centre of `box` (x0, y0, x1, y1) inside `area` (with a few pixels of slack)?"""
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return area[0] - pad <= cx <= area[2] + pad and area[1] - pad <= cy <= area[3] + pad
+
+
 @dataclass
 class Redactor:
     """Detects and replaces PII; one instance (with its vault) per conversation."""
@@ -123,12 +129,28 @@ class Redactor:
         if value and len(value.strip()) >= 3:
             self.vault.put(kind, value)
 
-    def register_form(self, form) -> None:
-        """Structure layer: every value of a name/phone/fax/email/address field becomes known PII."""
+    def register_form(self, form, ocr_lines=None) -> None:
+        """Structure layer: every value of a name/phone/fax/email/address field becomes known PII.
+
+        The OCR lines are used too (Day 5, PII check of the evaluation log): OCR may read the same name a little
+        differently from the VLM, so the OCR text after a PII label ("MESSAGE TO: <name>") and any OCR line lying
+        inside a PII field's value box is registered as well.
+        """
         for f in form.description.fields if form.description else []:
             kind = PII_FIELD_TYPES.get(f.field_type)
-            if kind and f.value:
+            if not kind:
+                continue
+            if f.value:
                 self.register_known(kind, f.value)
+            lab = re.sub(r"[\s:.]+$", "", f.label or "").strip()
+            for line in ocr_lines or []:
+                text = line.text.strip()
+                if lab and text.lower().startswith(lab.lower()):
+                    rest = text[len(lab):].lstrip(" :.-")
+                    if len(rest) >= 3:
+                        self.register_known(kind, rest)
+                elif f.value_bbox and _inside(line.box, f.value_bbox):
+                    self.register_known(kind, text)
 
     def redact(self, text: str) -> str:
         """Replace every PII value in `text` by its vault placeholder."""

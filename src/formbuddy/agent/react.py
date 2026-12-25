@@ -9,6 +9,8 @@ Guards:
   4. timeouts                 each tool runs in a worker with its own timeout; the LLM call has a client timeout
   5. input validation         Pydantic on every argument set; errors are returned to the LLM as the observation
   6. graceful degradation     LLM down / limit reached -> stop cleanly; the manager builds a rule-based answer
+  7. no invented values       validate_entry runs only on a value the user said or the form shows (Day 5, T7 failures T02/T23)
+Slot tools: when the user named a date this turn ("28 December", "मंडे को"), that date is used (Day 5, T7 failures T19/T28).
 Parallel calls: read-only calls requested in the same round run concurrently (ThreadPoolExecutor).
 Confirmation: book_helpdesk_slot is never executed here; it is parked as a pending confirmation,
 and only if the slot is actually free (precondition checked here; otherwise the LLM gets the free times).
@@ -24,6 +26,7 @@ from dataclasses import dataclass, field
 
 from formbuddy.agent.llm import ChatModel, LLMReply, ToolCall
 from formbuddy.agent.tools import REGISTRY, TOOL_SCHEMAS, ToolContext, validate_args
+from formbuddy.data.values import value_supported
 
 MAX_ITERS = 5
 MAX_TOOL_FAILURES = 2
@@ -164,9 +167,19 @@ def run(llm: ChatModel, messages: list[dict], ctx: ToolContext, on_step=None, al
                     step.observation = f"You already called {call.name} with these arguments; the result was: {prev}. Do not repeat it; give the final answer now."
                 else:
                     model, err = validate_args(call.name, call.arguments)  # guard 5
+                    if not err and hasattr(model, "date") and ctx.date_hint and model.date != ctx.date_hint:
+                        # the user named a date this turn: slot tools use it (T7 failure T19: "28 December" became 1998-12-28,
+                        # the year printed on the form; re-run T28: "मंडे को" (Monday) became Thursday 2026-12-24)
+                        model = model.model_copy(update={"date": ctx.date_hint})
                     if err:
                         failures[call.name] = failures.get(call.name, 0) + 1
                         step.status, step.observation = "invalid_args", err
+                    elif call.name == "validate_entry" and ctx.value_sources is not None and not value_supported(model.value, ctx.value_sources):
+                        # guard 7: check only values the user gave or the form shows (T7 failures T02/T23: the LLM made up
+                        # a date, validated it, and cited its own check as evidence)
+                        step.status = "rejected"
+                        step.observation = (f"'{model.value}' was not said by the user and is not on the form. Never invent a value to check. "
+                                            f"Call get_field_rules for the box and explain how to fill it in.")
                     elif REGISTRY[call.name].needs_confirmation and res.pending:  # one irreversible action at a time
                         step.status = "rejected"
                         step.observation = "Only ONE booking can be proposed at a time; one is already waiting for the user's confirmation."

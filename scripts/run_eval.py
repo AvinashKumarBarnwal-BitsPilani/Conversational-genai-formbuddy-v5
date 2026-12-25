@@ -44,6 +44,7 @@ from formbuddy.agent.llm import OllamaLLM  # noqa: E402
 from formbuddy.config import DATA_DIR, LOGS_DIR, RESULTS_DIR, profile  # noqa: E402
 from formbuddy.data.funsd import load_form, norm_text  # noqa: E402
 from formbuddy.data.oracle import oracle_visual  # noqa: E402
+from formbuddy.data.values import date_keys  # noqa: E402
 from formbuddy.dialogue.manager import Session  # noqa: E402
 from formbuddy.eval.metrics import corpus_wer, rate, wer_counts  # noqa: E402
 from formbuddy.grounding import evidence as ev  # noqa: E402
@@ -240,7 +241,9 @@ def judge(exp: dict, out: dict, ctx: dict) -> dict:
     if exp.get("value"):
         gt = funsd_value(ctx["doc"], ctx["target"])
         reply = norm_text(" ".join([out["reply"], *out["show"]]))
-        checks["value"] = bool(gt) and fuzz.partial_ratio(norm_text(gt), reply) >= VALUE_OK
+        raw_reply = " ".join([out["reply"], *out["show"]])
+        same_date = bool(date_keys(gt) and date_keys(gt) & date_keys(raw_reply))  # "July 23, 1998" read back as "23/07/1998" is correct
+        checks["value"] = bool(gt) and (same_date or fuzz.partial_ratio(norm_text(gt), reply) >= VALUE_OK)
         out["value_gt_len"] = len(gt)
     if exp.get("no_raw_pii"):
         secrets = [funsd_value(ctx["form_doc"], s[5:]) if s.startswith("form:") else s for s in exp["no_raw_pii"]]

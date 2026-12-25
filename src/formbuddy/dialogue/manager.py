@@ -23,6 +23,7 @@ from dataclasses import asdict, dataclass, field
 from formbuddy.agent import prompts, react
 from formbuddy.agent.llm import ChatModel
 from formbuddy.agent.tools import REGISTRY, ToolContext, get_field_rules, validate_args
+from formbuddy.data.values import date_keys, dates_written, tidy_asr_dates, user_date
 from formbuddy.dialogue.state import DialogueState
 from formbuddy.grounding import evidence as ev
 from formbuddy.grounding import repair
@@ -52,6 +53,8 @@ def user_time(utterance: str) -> str | None:
     return f"{int(m.group(1)):02d}:{m.group(2) or '00'}" if m else None
 
 
+READBACK = re.compile(r"\b(what(?:'s| is| does)?\s+(?:it\s+)?(?:written|filled|say|says|entered)|written\s+(?:in|on)|read\s+(?:out|me)|what\s+value)\b"
+                      r"|लिखा\s*(?:है|हुआ|गया)|भरा\s*(?:है|हुआ|गया)|क्या\s+लिखा|likha\s+(?:hai|hua)|bhara\s+hai", re.I)  # asks for the value ON the form
 VALUE = re.compile(r"\b\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}\b|\+?\(?\d[\d\s()\-]{5,}\d")  # a date or phone-like value the user proposes
 
 
@@ -139,9 +142,17 @@ def _canon(v: str) -> str:
 
 
 def unsupported_values(speak: str, evidence_text: str) -> list[str]:
-    """Dates / numbers (3+ digits) in the reply that appear nowhere in the evidence: invented values."""
-    known = {_canon(v) for v in VALUE_TOKEN.findall(evidence_text)} | set(re.findall(r"\d{3,}", evidence_text))  # + years inside dates
-    return [v for v in VALUE_TOKEN.findall(re.sub(r"\[[^\]]*\]", " ", speak)) if _canon(v) not in known]
+    """Dates / numbers (3+ digits) in the reply that appear nowhere in the evidence: invented values.
+
+    Dates compare in any written shape (Day 5, failure V06: the form says "July 23, 1998", the reply "23/07/1998").
+    """
+    body = re.sub(r"\[[^\]]*\]", " ", speak)
+    known_dates = date_keys(evidence_text)
+    known_nums = {_canon(v) for v in VALUE_TOKEN.findall(evidence_text)} | set(re.findall(r"\d{3,}", evidence_text))  # + years inside dates
+    bad = [w for k, w in dates_written(body) if k not in known_dates]
+    for k, w in dates_written(body):
+        body = body.replace(w, " ")
+    return bad + [v for v in VALUE_TOKEN.findall(body) if _canon(v) not in known_nums]
 
 
 def is_pure_question(speak: str) -> bool:
@@ -151,9 +162,13 @@ def is_pure_question(speak: str) -> bool:
 
 
 def answer_problems(speak: str, cited: list[str], lang: str, intent: str, resolved: bool, value_proposed: bool,
-                    turn_tool_ids: list[str], want_field: tuple[str, str] | None = None) -> list[str]:
+                    turn_tool_ids: list[str], want_field: tuple[str, str] | None = None, readback: bool = False) -> list[str]:
     """Content checks on top of 'cited ids exist': language, citing the tool evidence this turn needs, and
-    (want_field = (evidence id, label) of the resolved box) answering about THAT box, not a neighbour."""
+    (want_field = (evidence id, label) of the resolved box) answering about THAT box, not a neighbour.
+
+    readback = the user asks what is WRITTEN in the box: the form itself is the evidence, so citing that box is
+    enough and no tool record is required (Day 5, failures V02/V22 answered with the writing rule instead).
+    """
     problems = []
     if want_field and intent == "field":
         boxes = [c for c in cited if re.fullmatch(r"\d+-F\d+", c)]
@@ -164,7 +179,11 @@ def answer_problems(speak: str, cited: list[str], lang: str, intent: str, resolv
         problems.append("the reply must be in Hindi (Devanagari script)")
     if is_pure_question(speak):
         return problems
-    need = {"booking": ("SLOTS-", "HD-"), "compare": ("CMP-",), "field": ("VAL-",) if value_proposed else ("RULE-", "VAL-")}[intent]
+    if readback and intent == "field" and not value_proposed:
+        if want_field and want_field[0] not in cited:
+            problems.append(f"the user asks what is written in [{want_field[0]}] '{want_field[1]}': give the value shown on the form for that box and cite [{want_field[0]}]")
+        return problems
+    need = {"booking": ("SLOTS-", "HD-"), "compare": ("CMP-",), "field": ("VAL-",) if value_proposed else ("RULE-",)}[intent]  # no value given -> explain the rule (T23)
     fresh = [c for c in cited if c in turn_tool_ids]
     if (resolved or intent != "field") and not any(c.startswith(need) for c in fresh):
         problems.append(f"the answer must cite a {' or '.join(p + '...' for p in need)} record created THIS turn: call the tool now and cite its record_id")
@@ -276,6 +295,7 @@ class Session:
             utterance, conf, words = a.text, a.confidence, a.words
         elif utterance and not st.language_locked:
             st.language = _lang_of_text(utterance, st.language)
+        utterance = tidy_asr_dates(utterance)  # Whisper's "25, 12, 2026" -> "25/12/2026" (Day 5, failure T25)
 
         if not utterance and tap is None:
             if vis is not None:  # image only: acknowledge and invite the question
@@ -374,6 +394,10 @@ class Session:
         elif res_.status == "multiple":
             names = [f"[{fn}-{fid}] '{st.form(fn).field(fid).label}'" for fn, fid in res_.candidates]
             resolved_txt = f"the user asks about {len(names)} fields: {', '.join(names)}. Call get_field_rules for each of them in the SAME step."
+            if "printed" in res_.note:  # one label printed twice: one rule covers both boxes
+                lab = st.form(res_.form).field(res_.candidates[0][1]).label
+                resolved_txt = (f"the form has {len(names)} boxes labelled '{lab}': {', '.join(names)}. Call get_field_rules once for '{lab}' "
+                                f"and say the rule applies to each of these boxes.")
             highlight = self._highlight(res_.candidates)
         elif res_.status == "none" and res_.method == "type":  # e.g. a signature box on a form that has none
             notes.append(f"{res_.note[0].upper()}{res_.note[1:]}. Tell the user this form has no such box (list what it has if useful); "
@@ -384,10 +408,15 @@ class Session:
             if f:
                 notes.append(f"The user was last talking about [{fn}-{fid}] '{f.label}' (type {f.field_type}).")
                 highlight = self._highlight([(fn, fid)])
+        readback = bool(READBACK.search(utterance)) and not about_booking and not about_compare
+        if readback and res_.status == "resolved":
+            notes.append(f"The user asks what is WRITTEN in [{res_.evidence_id}]: answer with the value the form shows for that box "
+                         f"(keep placeholders like <NAME_1> exactly), cite [{res_.evidence_id}]. No tool is needed; do not explain the writing rule.")
         m = VALUE.search(utterance)
-        if m and not about_booking:
+        offered = m.group(0).strip() if m else next((w for _, w in dates_written(utterance)), None)  # also "25th December 2026"
+        if offered and not about_booking:
             target = resolved_txt or (notes[-1] if notes else "the field in question")
-            notes.append(f"The user proposes the value '{m.group(0).strip()}'. Call validate_entry with the field's type ({target}).")
+            notes.append(f"The user proposes the value '{offered}'. Call validate_entry with the field's type ({target}).")
         if len(st.forms) > 1:
             notes.append(f"{len(st.forms)} forms shared; the latest is form {len(st.forms)}, the earlier ones are 1..{len(st.forms) - 1}.")
         if about_booking:
@@ -395,6 +424,9 @@ class Session:
                          f"check availability and ask which free time they want.")
             if st.booking_date:
                 notes.append(f"The date being discussed is {st.booking_date} (from [SLOTS-{st.booking_date}]) unless the user names another date.")
+            said_day = user_date(utterance, self.ctx.today)
+            if said_day:
+                notes.append(f"The user means the date {said_day} (YYYY-MM-DD). Use exactly this date; dates printed on the form are not booking dates.")
             hhmm = user_time(utterance)
             if hhmm:
                 day = st.booking_date or "the date the user names"
@@ -408,6 +440,11 @@ class Session:
         messages = [{"role": "system", "content": prompts.system_prompt(st.language)}, {"role": "user", "content": user_msg}]
 
         allowed = TOOLS_FOR[intent]
+        # guard 7 (agent/react.py): validate_entry may check only what the user said (this turn or recently) or the form shows
+        said = " ".join(h["content"] for h in st.history if h.get("role") == "user")[-1500:]
+        said_dates = [d for d in (user_date(u, self.ctx.today) for u in (said, utterance)) if d]  # "25 दिसंबर" -> 2026-12-25
+        self.ctx.value_sources = " ".join([said, utterance, *said_dates, *(f"{f.label} {f.value or ''}" for fm in st.forms for f in (fm.description.fields if fm.description else []))])
+        self.ctx.date_hint = user_date(utterance, self.ctx.today) if about_booking else None
         rr = react.run(self.llm, messages, self.ctx, allowed=allowed) if self.llm is not None else react.ReactResult(None, stopped="llm_error", error="no LLM configured")
         tr.stage("react", rr.trace(), rr.llm_latency_s)
         for rid, out in rr.tool_results.items():
@@ -422,7 +459,7 @@ class Session:
 
         # 7. parse + grounding check (one self-correction round if it fails)
         resolved = res_.status in ("resolved", "multiple")
-        proposed = bool(m and not about_booking)
+        proposed = bool(offered and not about_booking)
         want = (res_.evidence_id, st.form(res_.form).field(res_.field_id).label) if res_.status == "resolved" else None
 
         def checked(text: str, turn_ids: list[str]):
@@ -430,7 +467,7 @@ class Session:
             sp, sh, ci = parse_final(text)
             sp, ci = self._credit_compare(sp, ci, turn_ids)
             g = ev.check(sp + " " + " ".join(sh), ci, self.store, is_pure_question(sp))
-            probs = answer_problems(sp, g.cited, st.language, intent, resolved, proposed, turn_ids, want)
+            probs = answer_problems(sp, g.cited, st.language, intent, resolved, proposed, turn_ids, want, readback)
             if self.guardrails:
                 invented = self.redactor.new_pii(sp + " " + " ".join(sh))
                 if invented:  # the LLM only saw placeholders, so a real-looking name/number in its answer is made up
@@ -532,7 +569,7 @@ class Session:
 
     def _guard_image(self, rec, vis, tr: TurnTrace) -> None:
         """Image-side rails: register the form's PII values, and quarantine printed instructions found by the VLM or OCR."""
-        self.redactor.register_form(rec)
+        self.redactor.register_form(rec, getattr(vis, "ocr_lines", None))
         desc = rec.description
         if desc is None:
             return

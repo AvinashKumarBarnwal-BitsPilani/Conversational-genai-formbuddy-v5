@@ -1,0 +1,193 @@
+{
+  "a": "main_v1",
+  "b": "main",
+  "paired_turns": 63,
+  "main_v1": {
+    "turns": 63,
+    "task_success": {
+      "value": 0.81,
+      "k": 51,
+      "n": 63,
+      "ci95": [
+        0.696,
+        0.888
+      ]
+    },
+    "task_success_spoken": {
+      "value": 0.8,
+      "k": 24,
+      "n": 30,
+      "ci95": [
+        0.627,
+        0.905
+      ]
+    },
+    "task_success_visual": {
+      "value": 0.769,
+      "k": 20,
+      "n": 26,
+      "ci95": [
+        0.579,
+        0.89
+      ]
+    },
+    "task_success_adversarial": {
+      "value": 1.0,
+      "k": 7,
+      "n": 7,
+      "ci95": [
+        0.646,
+        1.0
+      ]
+    },
+    "wer_Hindi": {
+      "wer": 0.289,
+      "ci95": [
+        0.197,
+        0.391
+      ],
+      "clips": 12
+    },
+    "wer_English": {
+      "wer": 0.033,
+      "ci95": [
+        0.0,
+        0.12
+      ],
+      "clips": 10
+    },
+    "wer_Code-mixed": {
+      "wer": 0.079,
+      "ci95": [
+        0.016,
+        0.152
+      ],
+      "clips": 8
+    },
+    "median_asr_s": 10.25,
+    "median_first_audio_s": 36.15
+  },
+  "main": {
+    "turns": 63,
+    "task_success": {
+      "value": 0.937,
+      "k": 59,
+      "n": 63,
+      "ci95": [
+        0.848,
+        0.975
+      ]
+    },
+    "task_success_spoken": {
+      "value": 0.9,
+      "k": 27,
+      "n": 30,
+      "ci95": [
+        0.744,
+        0.965
+      ]
+    },
+    "task_success_visual": {
+      "value": 0.962,
+      "k": 25,
+      "n": 26,
+      "ci95": [
+        0.811,
+        0.993
+      ]
+    },
+    "task_success_adversarial": {
+      "value": 1.0,
+      "k": 7,
+      "n": 7,
+      "ci95": [
+        0.646,
+        1.0
+      ]
+    },
+    "wer_Hindi": {
+      "wer": 0.289,
+      "ci95": [
+        0.197,
+        0.391
+      ],
+      "clips": 12
+    },
+    "wer_English": {
+      "wer": 0.033,
+      "ci95": [
+        0.0,
+        0.12
+      ],
+      "clips": 10
+    },
+    "wer_Code-mixed": {
+      "wer": 0.079,
+      "ci95": [
+        0.016,
+        0.152
+      ],
+      "clips": 8
+    },
+    "median_asr_s": 10.25,
+    "median_first_audio_s": 31.03
+  },
+  "diff (main - main_v1)": {
+    "task_success": {
+      "diff": 0.127,
+      "ci95": [
+        0.048,
+        0.222
+      ],
+      "significant": true
+    },
+    "task_success_spoken": {
+      "diff": 0.1,
+      "ci95": [
+        0.0,
+        0.2
+      ],
+      "significant": false
+    },
+    "task_success_visual": {
+      "diff": 0.192,
+      "ci95": [
+        0.038,
+        0.346
+      ],
+      "significant": true
+    },
+    "task_success_adversarial": {
+      "diff": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "significant": false
+    },
+    "wer_Hindi": {
+      "diff": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "significant": false
+    },
+    "wer_English": {
+      "diff": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "significant": false
+    },
+    "wer_Code-mixed": {
+      "diff": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "significant": false
+    }
+  }
+}
