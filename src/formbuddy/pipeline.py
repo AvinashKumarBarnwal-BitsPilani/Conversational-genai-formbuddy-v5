@@ -138,3 +138,26 @@ def perceive_turn(
     res.tracer = tr
     res.trace = tr.write() if write_trace else tr.to_dict()
     return res
+
+
+def free_models() -> None:
+    """Drop every cached model (Whisper, VAD, CLIP, VLM, TTS) and return their GPU memory.
+
+    Why: a free Colab T4 has 15 GB. The notebook's demo keeps the VLM (~7.5 GB in fp16) loaded, and Ollama holds
+    the 7B LLM (~4.7 GB). The evaluation scripts run in a new process that loads the VLM again, which would not fit.
+    The notebook calls this before section 5. The next perception call simply loads the models again.
+    """
+    import gc
+
+    from formbuddy.response import tts
+
+    for cached in (asr.load_model, vad._model, triage._model, vlm._model, tts._voice):
+        cached.cache_clear()
+    gc.collect()
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except ImportError:
+        pass

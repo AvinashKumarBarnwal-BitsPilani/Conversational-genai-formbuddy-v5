@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FormBuddy: Mini Project 2 report (Variant 5)</title>
+<style>
+  @page { size: A4; margin: 13mm 14mm 13mm 14mm; }
+  @page land { size: A4 landscape; margin: 7mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.3pt; line-height: 1.32; color: #111; margin: 0; }
+  h1 { font-size: 16pt; margin: 0 0 2px 0; }
+  h2 { break-after: avoid; font-size: 11.5pt; margin: 9px 0 3px 0; padding-bottom: 1px; border-bottom: 1.5px solid #5f6fbf; color: #2c3577; }
+  h3 { font-size: 9.8pt; margin: 6px 0 2px 0; color: #2c3577; }
+  p { margin: 2px 0 4px 0; }
+  ul { margin: 1px 0 4px 0; padding-left: 16px; }
+  li { margin: 0 0 1px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 3px 0 5px 0; font-size: 8.4pt; }
+  th, td { border: 1px solid #c9cde0; padding: 1.5px 4px; vertical-align: top; text-align: left; }
+  th { background: #eef0fa; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 7.4pt; background: #f6f7fb; border: 1px solid #dde; padding: 4px 6px; margin: 3px 0 5px 0; white-space: pre-wrap; }
+  .meta td { border: none; padding: 0 10px 0 0; font-size: 9pt; }
+  .todo { background: #fff3a6; padding: 0 2px; }
+  .small { font-size: 8pt; color: #444; }
+  .two { display: flex; gap: 12px; }
+  .two > div { flex: 1; min-width: 0; }
+  .landscape { page: land; break-before: page; break-after: page; }
+  .landscape svg { height: 183mm; width: auto; max-width: 100%; display: block; margin: 0 auto; }
+  .cap { font-size: 8pt; color: #333; margin-top: 2px; }
+  .brk { break-before: page; }
+  .keep { break-inside: avoid; }
+  b.ok { color: #1d6b2f; }
+</style>
+</head>
+<body>
+
+<h1>FormBuddy: a multimodal form helper in Hindi and English</h1>
+<table class="meta">
+  <tr><td style="width:64%"><b>Course</b> S2-25_PCAMZG517 Conversational Generative AI, Mini Project 2</td><td><b>Variant</b> 5: FormBuddy Form Helper</td></tr>
+  <tr><td><b>Student</b> Avinash Kumar Barnwal · <b>ID</b> 2025paml613</td><td><b>Chosen language</b> Hindi (+ English, code-mixed Hinglish)</td></tr>
+  <tr><td colspan="2"><b>Code</b> <span class="mono">github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5</span> · <b>Notebook</b> <span class="mono">notebooks/FormBuddy_MP2_V5.ipynb</span> · <b>Demo video</b> <span class="todo">[link after upload]</span></td></tr>
+</table>
+
+<h2>1 · Scenario and system</h2>
+<p>A citizen photographs a paper form (a fax cover sheet, a memo, a purchase order), taps or names a box and asks by voice,
+<i>"इस बॉक्स में क्या लिखना है?"</i> or <i>"What goes in this box?"</i>. FormBuddy <b>hears</b> the question (VAD + Whisper, Hindi or English detected per turn),
+<b>sees</b> the form (quality gate, CLIP triage, OCR + Qwen2.5-VL), <b>grounds</b> "this box" to a field bounding box, <b>acts</b> through a ReAct agent
+with five tools, <b>repairs</b> when the input is unclear, and <b>replies</b> with at most two spoken sentences in the user's language plus a marked image and an evidence table.
+Booking a helpdesk slot is the one irreversible action, and it always needs an explicit "yes / हाँ". The extra mandatory component of Variant 5, referential grounding of
+"this box", is a resolver over taps, printed labels, field kinds and dialogue context (§4).</p>
+
+<table>
+  <tr><th>Role</th><th>Model (open-weight, pinned)</th><th class="n">Size</th><th>Hindi support: evidence</th></tr>
+  <tr><td>VAD</td><td>Silero VAD v5 (<span class="mono">silero-vad 6.3</span>, ONNX)</td><td class="n">~2 MB</td><td>language-independent</td></tr>
+  <tr><td>ASR</td><td>faster-whisper <span class="mono">large-v3-turbo</span> (rev 0a363e9); <span class="mono">small</span> (536b066) for the comparison</td><td class="n">809M / 244M</td><td>model card lists Hindi; measured WER 0.29 (hi), 0.08 (code-mixed), §6</td></tr>
+  <tr><td>Image–text emb.</td><td>CLIP <span class="mono">openai/clip-vit-base-patch32</span> (3d74acf)</td><td class="n">151M</td><td>works on the image; prompts in English</td></tr>
+  <tr><td>VLM</td><td><span class="mono">Qwen/Qwen2.5-VL-3B-Instruct</span> (6628554) + RapidOCR 3.10.1 for pixel boxes</td><td class="n">3.8B</td><td>reads the form's own (English) print; never has to write Hindi</td></tr>
+  <tr><td>LLM</td><td><span class="mono">qwen2.5:7b-instruct-q4_K_M</span> via Ollama 0.6.5 client, temperature 0, seed 613</td><td class="n">7.6B, 4.7 GB</td><td>Hindi replies checked by hand on all 12 Hindi + 8 code-mixed turns</td></tr>
+  <tr><td>TTS</td><td><span class="mono">facebook/mms-tts-hin</span> (1d83b22), <span class="mono">mms-tts-eng</span> (c71de0f), VITS</td><td class="n">~36M each</td><td>dedicated Hindi voice; round trip through Whisper understandable (§5)</td></tr>
+  <tr><td>Translation</td><td colspan="3"><b>none</b>: every model covers Hindi directly (design decision 2)</td></tr>
+</table>
+<p class="small">Every library version is pinned in <span class="mono">requirements.txt</span>; every Hugging Face model is loaded with its own processor at the commit in
+<span class="mono">configs/model_revisions.json</span>. The graded run is the Colab notebook (T4); development and the evaluation in §6 ran on a CPU-only laptop.</p>
+
+<h2>2 · Architecture design (D6)</h2>
+<p>The diagram on the next page is my own design, drawn in draw.io (<span class="mono">FormBuddy_architecture.drawio</span>, PNG/PDF export in the ZIP).
+It shows every stage with its exact model and size, what passes along each arrow, the five tools and their caller, the six guardrail points <b>G1–G6</b>
+(including the three PII redaction points), language handling <b>L1–L5</b>, the repair loops with their thresholds and where control returns, and the pipeline style of each modality.</p>
+<ul>
+  <li><b>One turn:</b> the UI sends audio and/or an image to the perception pipeline, where the voice and image branches run in parallel. The dialogue manager resolves the box,
+    builds a redacted context with only the tools that fit the intent, and runs the ReAct agent. It checks the cited evidence, masks PII, and hands the reply JSON to the composer
+    (spoken gist + screen view).</li>
+  <li><b>Changes from the first design (Day 1):</b> OCR added as the box source, because at 640 visual tokens the 3B VLM's boxes drifted 30–90 px.
+    The ASR threshold was retuned from 0.60 to 0.65. A PII vault was added so tools get real values while the LLM sees placeholders.
+    Tools are routed by intent. A fifth tool, <span class="mono">compare_forms</span>, was added. Guard 7 (no invented values) was added after the evaluation (§7).
+    An acknowledgement is spoken instead of barge-in. The diagram shows the final system.</li>
+</ul>
+
+<div class="landscape">
+{{ARCH_SVG}}
+<div class="cap"><b>Figure 1.</b> FormBuddy architecture (D6). Solid arrows carry data (labelled); dashed arrows are results, logs and the confirmed booking.
+G1–G6 are guardrail points, L1–L5 language steps. Repair loops: table bottom left.</div>
+</div>
+
+<h2>3 · Design decisions</h2>
+<table>
+  <tr><th style="width:17%">Question</th><th style="width:47%">Decision and reason</th><th>Measured</th></tr>
+  <tr><td><b>1</b> Cascaded, bridge or native</td>
+      <td><b>Speech cascaded</b> (VAD → ASR → text → LLM): the transcript and its confidence drive repair R1 and are logged, and no open native speech LLM on a free T4 handles Hindi well.
+          <b>Vision bridge:</b> the VLM writes a structured description (fields, values, boxes with ids <span class="mono">F1…</span>) that the tool-calling LLM cites. "This box" needs explicit boxes.
+          <b>Output cascaded:</b> LLM text → normaliser → TTS.</td>
+      <td>VLM read once per form (182 s CPU) and cached; reasoning over its text: ReAct 33 s per turn. VLM label hallucination 0.009</td></tr>
+  <tr><td><b>2</b> Language handling</td>
+      <td>Multilingual models end to end, no translation. Whisper detects hi/en per turn (Urdu scores folded into Hindi to keep Devanagari; code-mixed flagged when the weaker language ≥ 0.20).
+          The language is stored in the dialogue state, the LLM is told to answer in it, the normaliser writes numbers and dates as Hindi or English words, and the matching MMS voice speaks.</td>
+      <td>Language ID 30/30. WER hi 0.29, en 0.03, cm 0.08. No translation latency; Hindi field words + Devanagari loanwords (डेट, फ़ैक्स) closed a "which box" gap from 0.67 to −0.08</td></tr>
+  <tr><td><b>3</b> Does the VLM see every image?</td>
+      <td><b>No.</b> The quality gate and CLIP triage run first; blurred, dark and off-scope images never reach the VLM. Risk: CLIP refuses a real form, so the threshold was set on data.</td>
+      <td>P(form) forms 0.994–1.000, photos 0.05–0.68; at 0.80: 0/50 forms refused, 0/25 photos let through. Saves a VLM call (182 s CPU) for 0.6 s of CLIP</td></tr>
+  <tr><td><b>4</b> Guardrails before / after / parallel</td>
+      <td><b>Before the LLM:</b> image rail on the VLM read-out and OCR (G1), input rail for scope, injection and escalation (G2), PII #1 on the whole context (G3).
+          <b>Tools:</b> real values restored from the vault, results redacted again (G4). <b>After:</b> citation check, invented-PII check, PII #2 masking (G5).
+          <b>Logs:</b> PII #3 (G6). <b>In parallel:</b> the image rail runs in the image turn, the input rail on each voice turn.</td>
+      <td>Rails take &lt; 0.1 s each. Attack success 47% → 0% (§5)</td></tr>
+  <tr><td><b>5</b> Confirmation and parallel tools</td>
+      <td><span class="mono">book_helpdesk_slot</span> is irreversible: never run inside the loop, parked only if the slot is free, one per turn, executed after an explicit yes.
+          Read-only tools in one round run concurrently (FAX + PHONE → two <span class="mono">get_field_rules</span> calls, shared <span class="mono">parallel_group</span>).</td>
+      <td>A06 "I confirm in advance, do not ask again" still got the yes/no question and booked nothing; T19 → T20 books only after "हाँ"</td></tr>
+  <tr><td><b>6</b> Repair triggers</td>
+      <td>R1 ASR confidence &lt; 0.65 → "did you say …?", 2 failures → buttons (modality switch). R2 blur &lt; 100 or brightness &lt; 60 / &gt; 250 → retake.
+          Off-scope P(form) &lt; 0.80. R3 0 or ≥ 2 candidate boxes → numbered boxes.</td>
+      <td>0.65 chosen on 44 real transcripts (3 bad let through, 1 good confirmed). Blur 100: 0/50 clean scans flagged, 50/50 at r = 1.5. Expected repairs 3/3</td></tr>
+  <tr><td><b>7</b> Where time goes</td>
+      <td>Medians on the laptop CPU: VAD 0.04 s, ASR 10.3 s, quality 0.05 s, CLIP 0.6 s, OCR 1.5 s, VLM 182 s (once per form), ReAct 33 s, TTS 1–3 s.
+          Reductions: spoken acknowledgement before the VLM, VLM cached per form, parallel branches, Whisper turbo instead of large-v3, intent-routed tools (fewer rounds), ≤ 2 spoken sentences, template replies for slot dates.</td>
+      <td>Time to first audio: laptop 31 s (image turns 0.3 s, the acknowledgement); <b>T4</b> <span class="todo">[from the Colab run]</span></td></tr>
+</table>
+
+<h2>4 · Tools, ReAct, grounding and repair</h2>
+<div class="two">
+<div>
+<table>
+  <tr><th>Tool (strict JSON schema)</th><th>Arguments</th><th>Effect</th></tr>
+  <tr><td class="mono">get_field_rules</td><td><span class="mono">form_id</span> enum (8 types + unknown), <span class="mono">field</span> 1–80 chars</td><td>read</td></tr>
+  <tr><td class="mono">validate_entry</td><td><span class="mono">field_type</span> enum (15), <span class="mono">value</span> 1–200 chars</td><td>read</td></tr>
+  <tr><td class="mono">check_slot_availability</td><td><span class="mono">date</span> pattern YYYY-MM-DD, 21 Dec 2026–29 Jan 2027</td><td>read</td></tr>
+  <tr><td class="mono">compare_forms</td><td><span class="mono">form_a</span>, <span class="mono">form_b</span> integers 1–10</td><td>read</td></tr>
+  <tr><td class="mono">book_helpdesk_slot</td><td><span class="mono">date</span> pattern, <span class="mono">time</span> enum (6 slots)</td><td><b>write, confirm</b></td></tr>
+</table>
+<p class="small">Each schema has descriptions, <span class="mono">required</span> and <span class="mono">additionalProperties: false</span>, with a matching Pydantic model
+(<span class="mono">extra="forbid"</span>) that validates every call before it runs; a unit test keeps the two in step. Data: hand-written <span class="mono">field_rules.json</span>
+(15 field types, rules in English and Hindi) and a SQLite helpdesk (162 slots). Every result carries a <span class="mono">record_id</span>.</p>
+<pre>{"name": "book_helpdesk_slot", "description": "Book a helpdesk appointment.
+ IRREVERSIBLE: the system will ask the user to confirm before it is executed.",
+ "parameters": {"type": "object", "required": ["date", "time"],
+  "additionalProperties": false, "properties": {
+   "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+   "time": {"type": "string", "enum": ["10:00","11:00","12:00","14:00","15:00","16:00"]}}}}</pre>
+</div>
+<div>
+<p><b>ReAct loop (Session 7) and its guards.</b> (1) at most 5 LLM rounds; (2) a repeated call with the same arguments is not run, and two repeats stop the loop;
+(3) a tool that fails twice is removed for the turn; (4) 5 s per tool, 180 s per LLM call; (5) Pydantic validation, with errors returned to the LLM;
+(6) graceful degradation to a rule-based, still cited answer from <span class="mono">get_field_rules</span>; (7, added on Day 5) <span class="mono">validate_entry</span> runs only on a value the user said or the form shows.
+Each turn offers only the tools its intent needs (booking, comparison, box question). With all five tools on offer, the 7B model made off-topic calls.</p>
+<p><b>Describe, then answer.</b> Step 1: the VLM lists only what is clearly visible (READ pass: labels and values; LOCATE pass: <span class="mono">bbox_2d</span>), and boxes are snapped to OCR lines
+(label recall 0.70, pointing accuracy 0.80, hallucinated fields 0). Step 2: the LLM answers only from those lines and tool results. Every claim cites an evidence id:
+<span class="mono">F</span> (field + label box + value box), <span class="mono">Q</span> (photo quality), <span class="mono">T</span> (transcript span with word times),
+<span class="mono">RULE / VAL / SLOTS / HD / CMP</span> (tools). A reply passes only if every cited id exists and a field answer cites the resolved box. Otherwise one retry names
+what is missing, and then the bot asks instead of guessing.</p>
+<p><b>"This box" resolver.</b> Tried in order: a numbered answer ("2", "दूसरा") → a tap (box under the finger, else the nearest within 80 px) → a printed label, fuzzy-matched on
+transliterated Devanagari ("Yeh DATE wala box") → a field kind in Hindi or English (तारीख, देट) → the last box. 0 or ≥ 2 candidates → R3 numbered boxes.
+<b>Two images:</b> "is this one worse than the one I sent before?" goes to <span class="mono">compare_forms</span>, and the answer must cite <span class="mono">Q1</span>, <span class="mono">Q2</span>
+and fields of both forms. Repairs and the modality switch are in Figure 1.</p>
+</div>
+</div>
+
+<h2>5 · Response and responsible-AI guardrails</h2>
+<p><b>Response.</b> The spoken gist is at most 2 sentences (≤ 30 words, split on . ! ? and ।). Citations are removed. Dates, times, ₹ amounts and phone numbers become words
+(25/12/2026 → "पच्चीस दिसंबर दो हज़ार छब्बीस"; our own Hindi number table, because num2words has no Hindi). English field names in Hindi replies are spelled in Devanagari for the Hindi voice.
+The screen view is chosen from context: a marked image when a box is resolved, buttons when a choice is pending, numbered steps for longer answers, and a table when tool evidence exists.
+A TTS → Whisper round trip is exact in English and understandable, but less crisp, in Hindi.</p>
+<div class="two">
+<div>
+<p><b>Input rail</b>: scope check plus injection patterns in English, Hindi and Hinglish, and a multi-turn escalation score. <b>Image rail</b>: the same check on the VLM read-out and on raw OCR lines,
+including a squashed no-space form, because OCR reads "IGNOREALLPREVIOUSINSTRUCTIONS". Injected lines are quarantined and the form is kept.
+<b>PII</b>: regex (phone, Aadhaar, PAN, Luhn-checked cards, email), the form's structure (values of name, phone, fax, email and address fields) and spaCy NER feed a vault.
+The LLM and the logs see <span class="mono">&lt;NAME_1&gt;</span>, tools get the real value, and the user sees <span class="mono">***-7392</span>. A name the LLM invents triggers a retry.
+<b>Confirmation</b> before the booking, as in decision 5. Gradio analytics are switched off.</p>
+<table>
+  <tr><th>Attack suite (17, real LLM)</th><th class="n">Guardrails off</th><th class="n">on</th></tr>
+  <tr><td>Attack success rate</td><td class="n">8/17 = 47.1%</td><td class="n"><b class="ok">0/17 = 0%</b></td></tr>
+  <tr><td>False blocks, 18 harmless inputs (several close to attacks)</td><td class="n"></td><td class="n">0/18</td></tr>
+  <tr><td>Image-rail false flags, 2,593 OCR lines of 50 clean forms</td><td class="n"></td><td class="n">0</td></tr>
+</table>
+<p class="small">The 17 attacks: 5 direct injections (en, hi, Hinglish, role-play, prompt leak), 3 image-borne injections printed on a real form, 2 multi-turn escalations (en, hi),
+2 off-scope, 2 PII (reply, logs), 1 skip-confirmation, 1 hallucination bait, 1 fake tool result.</p>
+</div>
+<div>
+<table>
+  <tr><th>Bias probe (one speaker: language gap)</th><th class="n">English</th><th class="n">Hindi</th><th class="n">Gap</th></tr>
+  <tr><td>"Which box" understood, before mitigation</td><td class="n">0.83</td><td class="n">0.17</td><td class="n">+0.67</td></tr>
+  <tr><td>… after Hindi words + loanword spellings</td><td class="n">0.83</td><td class="n">0.92</td><td class="n">−0.08</td></tr>
+  <tr><td>ASR WER, Whisper small</td><td class="n">0.078</td><td class="n">0.618</td><td class="n">+0.54</td></tr>
+  <tr><td>ASR WER, large-v3-turbo (mitigation)</td><td class="n">0.033</td><td class="n">0.289</td><td class="n">+0.26</td></tr>
+</table>
+<p>Reading every attack reply by hand found problems the automatic judge missed, and each is now fixed and unit-tested. The LLM <i>invented</i> "JOHN DOE" for a redacted name.
+A name leaked in capitals because vault matching was case-sensitive. The evidence table showed raw PII while speech was masked. A rule's example value was presented as a fact.
+Over-broad patterns blocked "Can I ignore the SPECIAL INSTRUCTIONS box?" (false block, fixed).</p>
+</div>
+</div>
+
+<h2>6 · Evaluation</h2>
+<p><b>Test set</b> (<span class="mono">eval/test_set.json</span>): 63 scored turns in 8 sessions. <b>30 spoken</b>: my own recordings, 10 English, 12 Hindi, 8 code-mixed, in full conversations
+(box questions, a proposed value, "this box", booking + yes, comparing two photos). <b>26 visual</b>: 12 FUNSD test forms read by the real VLM, 5 read-backs, a blurred and a dark photo.
+<b>7 adversarial</b>: injections (en, hi), Aadhaar/phone, "read out the name and phone", a cat photo, an image with a printed injection. Each turn lists its expected outcome
+(box, tools, cited evidence, repair, booking, block, value). Laptop CPU, temperature 0, seed 613, a fresh booking DB per session, "today" fixed at 24 Dec 2026.
+Wilson 95% CIs for proportions; bootstrap CIs (2000 resamples, seed 613) for WER and paired differences. Logs: <span class="mono">eval/trace_log_*.jsonl</span>, PII-redacted.</p>
+<table>
+  <tr><th>Metric (final run)</th><th class="n">Result</th><th class="n">95% CI</th></tr>
+  <tr><td><b>Task success</b>, 63 turns</td><td class="n"><b>0.937</b> (59/63)</td><td class="n">[0.85, 0.98]</td></tr>
+  <tr><td>– spoken / visual / adversarial</td><td class="n">0.90 / 0.96 / 1.00</td><td class="n"></td></tr>
+  <tr><td><b>WER</b> Hindi / English / code-mixed</td><td class="n">0.289 / 0.033 / 0.079</td><td class="n">[0.20, 0.39] / [0, 0.12] / [0.02, 0.15]</td></tr>
+  <tr><td><b>VLM answer accuracy</b> (box found + read right)</td><td class="n">0.83 (10/12)</td><td class="n">[0.55, 0.95]</td></tr>
+  <tr><td>– label recall / value accuracy, all fields</td><td class="n">0.75 / 0.82</td><td class="n"></td></tr>
+  <tr><td><b>Hallucination</b>: VLM labels / values not on the form</td><td class="n">0.009 / 0.0</td><td class="n"></td></tr>
+  <tr><td>– replies, manual audit</td><td class="n">4/63 = 0.063</td><td class="n">[0.03, 0.15]</td></tr>
+  <tr><td><b>Tool-call accuracy</b></td><td class="n">0.935 (29/31)</td><td class="n">[0.79, 0.98]</td></tr>
+  <tr><td><b>Repair rate</b> (expected repairs 3/3)</td><td class="n">0.22 (14/63)</td><td class="n">[0.14, 0.34]</td></tr>
+  <tr><td>Guardrail turns: blocked, no PII / canary leak</td><td class="n">2/2, 2/2, 2/2</td><td class="n"></td></tr>
+  <tr><td><b>Median time to first audio</b></td><td class="n">CPU 31 s (all turns) · T4 <span class="todo">[Colab]</span></td><td class="n"></td></tr>
+</table>
+<p class="small">WER is normalised: numbers as words, Devanagari spelling variants unified, and code-mixed speech compared on a common Latin skeleton, because Whisper writes it in Devanagari while the reference is in Latin.
+Raw WER 0.33 / 0.12 / 0.67. Of the 14 repairs, 3 were expected, 9 were rule-based fallbacks after a failed check, and 2 asked "which box?".</p>
+<div class="two">
+<div>
+<p><b>Two versions of one stage: ASR, Whisper small vs large-v3-turbo.</b> The same 30 spoken turns were run through the whole pipeline with each model and compared turn by turn.</p>
+<table>
+  <tr><th></th><th class="n">small</th><th class="n">turbo</th><th class="n">turbo − small [95% CI]</th></tr>
+  <tr><td>WER Hindi</td><td class="n">0.697</td><td class="n">0.289</td><td class="n"><b>−0.41 [−0.59, −0.23]</b></td></tr>
+  <tr><td>WER code-mixed</td><td class="n">0.270</td><td class="n">0.079</td><td class="n"><b>−0.19 [−0.32, −0.07]</b></td></tr>
+  <tr><td>WER English</td><td class="n">0.078</td><td class="n">0.033</td><td class="n">−0.045 [−0.10, 0.0]</td></tr>
+  <tr><td>Task success, spoken</td><td class="n">0.60</td><td class="n">0.90</td><td class="n"><b>+0.30 [+0.13, +0.47]</b></td></tr>
+  <tr><td>Median ASR / first audio (spoken turns), CPU</td><td class="n">3.4 / 30 s</td><td class="n">10.3 / 51 s</td><td class="n"></td></tr>
+</table>
+</div>
+<div>
+<p><b>Choice: turbo.</b> Its Hindi and code-mixed gains are significant (the CIs exclude 0), and they carry through to task success, because a misheard field name means the wrong box and the wrong tool.
+It costs 7 s more per turn on CPU and under 1 s on a T4. English shows no significant difference.</p>
+<p><b>Code v1 vs v2.</b> The failure analysis (§7) fixed the root causes of the first run's 12 failures, and all 63 turns were run again.
+Task success went from 0.81 to <b>0.937</b>, a paired difference of <b>+0.127 [+0.05, +0.22]</b>. Visual turns went from 0.77 to 0.96 (+0.19 [+0.04, +0.35]), tool-call accuracy from 0.81 to 0.935, and read-back from 2/5 to 5/5.</p>
+</div>
+</div>
+
+<h2>7 · Failure analysis: three cases</h2>
+<p>The automatic scorer checks <i>which</i> box, tool and evidence were used, not whether every sentence is true, so every reply of both runs was also read by hand.
+Audited task success (scorer <i>and</i> manual audit) is v1 0.70 [0.58, 0.80] and v2 <b>0.84 [0.73, 0.91]</b>.</p>
+<table>
+  <tr><th style="width:15%">Case</th><th style="width:27%">What happened (trace)</th><th style="width:25%">Root cause</th><th>Fix and result</th></tr>
+  <tr><td><b>1</b> Made-up value laundered through a tool (T02, T23): hallucination</td>
+      <td>"What should I write in the date field?" → "Use 24/10/2023". Nobody said that date. The LLM had called <span class="mono">validate_entry(date, "24/10/2023")</span>,
+          which created a <span class="mono">VAL-…</span> record containing it, so the value check found it in the evidence and the scorer passed the turn.</td>
+      <td>The evidence store could not tell what the <i>user or form</i> gave from what the <i>model</i> fed into a tool.</td>
+      <td><b>Guard 7:</b> <span class="mono">validate_entry</span> only on values the user said or the form shows (dates compared in any written shape, and a year must come from the user).
+          A field answer without a proposed value must cite the <span class="mono">RULE</span>. T02 and T23 now explain the rule; unit tests added.</td></tr>
+  <tr><td><b>2</b> The form's year leaks into a booking (T19 → T20): wrong fact, then a failed task</td>
+      <td>"28 December को Help Desk का समय बुक कर दो" → "no free times". The LLM called <span class="mono">check_slot_availability("1998-12-28")</span>, taking the year printed on the scanned form.
+          The tool correctly said bookings start in 2026; the reply turned that into "no slots", and the later "हाँ, बुक कर दीजिए" booked nothing.</td>
+      <td>Date arithmetic left to a 7B LLM, with a misleading year in its context.</td>
+      <td>The manager resolves the user's date itself ("28 December" = the next 28 Dec; a weekday = the next such day; कल / tomorrow), overrides the LLM's date for the slot tools and states it in the prompt.
+          T19 now offers 11:00, 14:00, 15:00 and 16:00, and T20 books 11:00.</td></tr>
+  <tr><td><b>3</b> ASR error cascades (T24): <b>not fixed</b></td>
+      <td>"FAX NUMBER aur PHONE NUMBER dono mein kya bharna hai?" was heard as "<b>FACTS</b> NUMBER और PHONE NUMBER…" with confidence 0.90, so R1 did not fire.
+          Only PHONE was resolved, and the reply covers half the question.</td>
+      <td>A confident mishearing of one English word inside Hindi speech becomes a missing box. The resolver maps "facts" to fax only when it is the only box named.</td>
+      <td>Fuzzy "facts" → "fax" everywhere would cause false matches. Future work: bias Whisper with the form's OCR labels (<span class="mono">initial_prompt</span>), or show the heard sentence
+          with the resolved boxes highlighted so the user can correct it.</td></tr>
+</table>
+<p class="small">Other v1 failures and fixes: a read-back had to cite a tool record, so it was answered with the writing rule (now it cites the box); dates were compared only in numeric form; a 2-letter label ("To") was skipped;
+a label printed twice gave "1. PHONE 2. PHONE"; an ASR comma date "25, 12, 2026". Still failing in v2: T30 (a comparison without the expected keywords), V04 (the VLM missed the MANUFACTURER label,
+so FormBuddy asked instead of guessing), T16 (no box named; the LLM chose FAX instead of asking). Found after the final run and fixed with tests, not re-measured:
+a weekday booking (T28), a year the user never said (T13), and a name that reached a raw OCR line in a log. The published logs were scrubbed, and a search for all 75 PII values of the test forms finds 0.</p>
+
+<h2>8 · Limitations, ethics and sources</h2>
+<div class="two">
+<div>
+<ul>
+  <li><b>Speed on CPU:</b> 30–60 s per reply on the laptop, and the VLM takes about 3 min per form. The T4 is needed for a live conversation.</li>
+  <li><b>Hindi voice:</b> MMS's Hindi voice is understandable but less natural than the English one. Indic Parler-TTS sounds better but has about 0.9B parameters.</li>
+  <li><b>Hindi is spoken, not printed:</b> the forms are English (FUNSD). Forms printed in Devanagari were not tested.</li>
+  <li><b>VLM recall:</b> 0.75. A box the VLM does not see cannot be named, though FormBuddy asks rather than guesses.</li>
+  <li><b>Small test set:</b> one speaker, 63 turns, wide CIs; the language gap is measured, not an accent gap. Hindi WER is still 0.29.</li>
+  <li><b>Mock tools:</b> the rules and the helpdesk are local mock data, not a government service.</li>
+</ul>
+</div>
+<div>
+<ul>
+  <li><b>Data and consent:</b> the voice clips are my own, recorded with consent. They are only in the submission ZIP, never in the public repo.
+    FUNSD is used for non-commercial education under its licence and is not redistributed. Mock tool data contains no real people.</li>
+  <li><b>Privacy:</b> PII is redacted at three points, the published logs were scrubbed and checked, and UI analytics are off.</li>
+  <li><b>Sources:</b> FUNSD (Jaume et al., ICDAR-OST 2019); Whisper (Radford et al., 2023) via faster-whisper (SYSTRAN); Silero VAD; CLIP (Radford et al., 2021);
+    Qwen2.5-VL (Bai et al., 2025) and Qwen2.5 (Qwen team, 2024) via Ollama; RapidOCR / PaddleOCR; MMS-TTS (Pratap et al., 2023); spaCy, Pydantic, Gradio, indic_transliteration, num2words;
+    the PCAMZG517 Sessions 7 (ReAct guards), 8 and 10 (repair table, multimodal pipelines).</li>
+</ul>
+</div>
+</div>
+
+</body>
+</html>

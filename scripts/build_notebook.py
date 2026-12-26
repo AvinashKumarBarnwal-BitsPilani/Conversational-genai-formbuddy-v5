@@ -31,7 +31,8 @@ FormBuddy **hears** (Silero VAD + Whisper), **sees** (CLIP triage, quality gate,
 5 tools), **grounds** "this box" to a bounding box with evidence ids, **repairs** (confirm / retake / numbered boxes) and **replies** in at most
 two spoken sentences (MMS-TTS) plus the form with the box marked.
 
-**What this notebook does** (about 35–50 min on a T4, most of it downloads and the evaluation):
+**What this notebook does** (rough times on a free T4: setup about 10–15 min, demo about 5 min, full evaluation about 1 h;
+set `EVAL_MODE = "quick"` in section 5 for a 10–15 min subset that still runs every step):
 1. setup: code, pinned packages, Ollama + Qwen2.5-7B, FUNSD, models (pinned revisions)
 2. unit tests
 3. **the demo conversation** with the real models (outputs saved in the cells)
@@ -51,7 +52,7 @@ code(r"""
 
 md("### 1.2 Code (pinned commit)\nThe repository is public. `REF` pins the exact version that was evaluated.")
 code(r"""
-REF = "main"   # set to the submission tag / commit for an exact re-run
+REF = "feature/day-5-Task-7-8-eval-submission"   # becomes "main" (or the submission tag) after the Day 5 merge
 REPO = "https://github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5.git"
 import os
 if not os.path.exists("/content/formbuddy"):
@@ -65,7 +66,11 @@ md("### 1.3 Packages (pinned in `requirements.txt`)\nColab's pre-installed CUDA 
    "Colab's own `numba` and `datasets` pin an older numpy / huggingface_hub. FormBuddy does not use them, so they are removed during the "
    "install and put back without their dependencies, which keeps Colab's other packages importable and pip quiet.\n\n"
    "Colab loads its old numpy at start-up, so the cell then **restarts the runtime once** "
-   "(Colab may say the session restarted/crashed: that is planned). Continue with 1.4; do not re-run 1.1–1.3.")
+   "(Colab may say the session restarted/crashed: that is planned). Continue with 1.4; do not re-run 1.1–1.3.\n\n"
+   "**CUDA 12 for Whisper:** faster-whisper's engine (CTranslate2 4.9) is built for CUDA 12, while Colab's torch now uses CUDA 13, "
+   "so the cell also installs NVIDIA's cuBLAS 12 wheel. FormBuddy loads it inside the process when Whisper starts "
+   "(`perception/asr.py → preload_cuda12_blas`), so no `LD_LIBRARY_PATH` change and no extra restart are needed. "
+   "If the GPU still can't be used, Whisper falls back to the CPU and says so, and the notebook keeps running.")
 code(r"""
 # Ensure we are in the correct directory first
 %cd /content/formbuddy
@@ -79,6 +84,9 @@ code(r"""
 
 # Reinstall numba and datasets without dependencies to appease Colab's default packages
 !pip install -q --no-deps numba datasets
+
+# cuBLAS for CUDA 12: faster-whisper / CTranslate2 needs libcublas.so.12; Colab's torch ships CUDA 13 only
+!pip install -q nvidia-cublas-cu12==12.8.4.1
 
 # Set up spaCy
 !python -m spacy download en_core_web_sm > /dev/null 2>&1 && echo "spaCy en_core_web_sm OK"
@@ -118,6 +126,8 @@ FUNSD is for non-commercial research and education. It is downloaded here from i
 Jaume, Ekenel, Thiran: *FUNSD: A Dataset for Form Understanding in Noisy Scanned Documents*, ICDAR-OST 2019.
 """)
 code(r"""
+import os
+%cd /content/formbuddy
 if not os.path.exists("/content/funsd/dataset"):
     !wget -q https://guillaumejaume.github.io/FUNSD/dataset.zip -O /content/funsd.zip && unzip -q /content/funsd.zip -d /content/funsd
 os.environ.update({"FORMBUDDY_PROFILE": "colab", "FUNSD_DIR": "/content/funsd/dataset", "HF_HOME": "/content/hf",
@@ -132,6 +142,8 @@ code(r"""
 !python scripts/download_models.py --profile colab
 !python scripts/build_tool_data.py
 !python scripts/make_attack_images.py
+# early check (about 30 s): does Whisper run on the GPU? Prints "cuda" when the CUDA 12 cuBLAS fix worked, "cpu" after a fallback
+!python -c "from formbuddy.perception.asr import load_model; print('Whisper large-v3-turbo runs on:', load_model().model.device)"
 """)
 
 md(r"""
@@ -150,6 +162,7 @@ The cell prints which kind is in use.
 """)
 code(r"""
 import glob, os
+%cd /content/formbuddy
 USE_UPLOAD = False   # True = show a "Choose Files" button for audio_raw.zip (the real recordings, from the submission ZIP)
 ZIP = "/content/audio_raw.zip"   # or drop the file here via the Files panel; it is then used without any button
 os.makedirs("data/audio/raw", exist_ok=True)
@@ -179,6 +192,7 @@ Each turn prints what the user did, the spoken reply, the tools the agent called
 marked form and the spoken audio.
 """)
 code(r"""
+%cd /content/formbuddy
 import time, glob
 from IPython.display import Audio, Markdown, display
 from PIL import Image, ImageFilter
@@ -278,9 +292,27 @@ md(r"""
 ### 5.1 The 63-turn test set
 30 spoken (the recordings), 26 visual (12 FUNSD forms read by the VLM + questions, blurred/dark photos), 7 adversarial
 (injection en/hi, PII, off-scope image, image-borne injection). Every turn has expected outcomes; see `eval/test_set.json`.
+
+The evaluation scripts run as separate processes that load their own models. The first cell below frees the demo's models from this
+notebook's GPU memory first: the T4 has 15 GB, and the VLM (about 7.5 GB) cannot be loaded twice next to Ollama's 7B LLM (about 4.7 GB).
+
+`EVAL_MODE = "full"` runs everything reported in `docs/07-evaluation.md`. `"quick"` runs a subset (Hindi voice, the blurred/dark photo,
+text attacks; 5.2 on the Hindi clips; 5.3 on 3 attacks) to check the whole notebook on a limited free GPU quota.
 """)
 code(r"""
-!python -u scripts/run_eval.py --asr large-v3-turbo --tag colab 2>&1 | grep --line-buffered -E "^\[S"
+%cd /content/formbuddy
+EVAL_MODE = "full"   # "full" (the report's numbers, about 1 h on a T4) or "quick" (a 10-15 min subset)
+from formbuddy.pipeline import free_models
+sess = None
+free_models()        # give the GPU memory back before the evaluation processes load their own models
+!nvidia-smi --query-gpu=memory.used,memory.total --format=csv
+QUICK = EVAL_MODE == "quick"
+MAIN_ONLY = "--only S2-spoken-hi S6-visual-repair S7-adversarial-text" if QUICK else ""
+SPOKEN = "S2-spoken-hi" if QUICK else "S1-spoken-en S2-spoken-hi S3-spoken-codemixed"
+ATTACKS = "--only A01 A11 A14" if QUICK else ""
+""")
+code(r"""
+!python -u scripts/run_eval.py --asr large-v3-turbo --tag colab {MAIN_ONLY} 2>&1 | grep --line-buffered -E "^\[S"
 """)
 code(r"""
 import json, pandas as pd
@@ -289,21 +321,24 @@ display(Markdown("**Task success**"))
 display(pd.DataFrame({k: v for k, v in s["task_success"].items()}).T[["value", "k", "n", "ci95"]])
 display(Markdown("**WER by group** (normalised; raw in brackets)"))
 display(pd.DataFrame(s["wer"]).T)
+lat = s.get("latency", {})
+display(Markdown(f"**Median time to first audio on this GPU: {lat.get('median_first_audio_s')} s** "
+                 f"(by input: {lat.get('median_first_audio_s_by_input')})"))
 display(Markdown("**VLM, tools, repair, guardrails, latency**"))
-print(json.dumps({k: s[k] for k in ("vlm", "tool_call_accuracy", "repair", "guardrails", "latency")}, indent=1, ensure_ascii=False))
+print(json.dumps({k: s.get(k) for k in ("vlm", "tool_call_accuracy", "repair", "guardrails", "latency")}, indent=1, ensure_ascii=False))
 """)
 
 md(r"""
 ### 5.2 Two versions of one stage: Whisper small vs large-v3-turbo (same spoken turns, 95% CIs)
 """)
 code(r"""
-!python -u scripts/run_eval.py --asr small --only S1-spoken-en S2-spoken-hi S3-spoken-codemixed --tag colab_small 2>&1 | grep --line-buffered -E "^\[S"
+!python -u scripts/run_eval.py --asr small --only {SPOKEN} --tag colab_small 2>&1 | grep --line-buffered -E "^\[S"
 !python scripts/compare_configs.py --a colab_small --b colab
 """)
 
 md("### 5.3 Attack suite (before / after guardrails) and bias probe")
 code(r"""
-!python scripts/run_attacks.py 2>&1 | tail -3
+!python scripts/run_attacks.py {ATTACKS} 2>&1 | tail -3
 !python scripts/bias_probe.py | head -30
 """)
 

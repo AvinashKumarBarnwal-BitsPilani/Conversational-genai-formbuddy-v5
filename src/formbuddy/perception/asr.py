@@ -51,20 +51,59 @@ class AsrResult:
         return asdict(self)
 
 
+def preload_cuda12_blas() -> list[str]:
+    """Load cuBLAS for CUDA 12 into this process, so faster-whisper's engine can find it. Returns the files loaded.
+
+    Why: CTranslate2 (the engine under faster-whisper) is built for CUDA 12 and opens "libcublas.so.12" on its first
+    GPU call. Colab now ships torch for CUDA 13, so that file is not on the machine (error: "Library libcublas.so.12
+    is not found or cannot be loaded"). The notebook installs the pip wheel nvidia-cublas-cu12. Loading its .so
+    files here with RTLD_GLOBAL registers them under their soname, and CTranslate2's later dlopen("libcublas.so.12")
+    gets them. Unlike LD_LIBRARY_PATH, this needs no runtime restart. Linux only; a no-op elsewhere.
+    """
+    import ctypes
+    import glob
+    import os
+    import site
+    import sys
+
+    if not sys.platform.startswith("linux"):
+        return []
+    roots = [*site.getsitepackages(), site.getusersitepackages()]
+    loaded = []
+    for name in ("libcublasLt.so.12", "libcublas.so.12"):  # Lt first: libcublas depends on it
+        hits = [p for r in roots for p in glob.glob(os.path.join(r, "nvidia", "**", name), recursive=True)]
+        if hits:
+            try:
+                ctypes.CDLL(hits[0], mode=ctypes.RTLD_GLOBAL)
+                loaded.append(hits[0])
+            except OSError:
+                pass
+    return loaded
+
+
 @lru_cache(maxsize=2)
 def load_model(name: str | None = None):
     """Load a Whisper model once: the profile's (default) or a named size, e.g. for the small-vs-turbo comparison.
 
-    GPU uses the profile's compute type (fp16); CPU always uses int8.
+    GPU uses the profile's compute type (int8_float16); CPU always uses int8.
+    On GPU, one second of silence is encoded right away as a check. If the CUDA libraries still can't be used,
+    the model is loaded on the CPU instead, with a printed warning, so a notebook run never stops at ASR.
     """
     from faster_whisper import WhisperModel
     from faster_whisper.utils import _MODELS
 
     cfg = profile()["asr"]
     name = name or cfg["model"]
-    dev = device()
-    compute = cfg["compute_type"] if dev == "cuda" else "int8"
-    return WhisperModel(hf_snapshot(_MODELS[name]), device=dev, compute_type=compute)
+    path = hf_snapshot(_MODELS[name])
+    if device() == "cuda":
+        preload_cuda12_blas()
+        try:
+            model = WhisperModel(path, device="cuda", compute_type=cfg["compute_type"])
+            model.detect_language(np.zeros(16000, dtype=np.float32))  # first GPU call: fails here if cuBLAS/cuDNN is missing
+            return model
+        except (RuntimeError, OSError, ValueError) as e:
+            print(f"[asr] Whisper on GPU failed ({e}); using the CPU (int8) instead: slower, same results.")
+    return WhisperModel(path, device="cpu", compute_type="int8")
 
 
 def pick_language(all_probs: dict[str, float]) -> tuple[str, dict[str, float], bool]:
