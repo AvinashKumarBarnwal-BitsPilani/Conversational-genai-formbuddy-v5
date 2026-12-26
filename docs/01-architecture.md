@@ -1,7 +1,18 @@
 # 01 · Architecture design (T1 / R1)
 
-> Status: **v1 draft (Day 1)**. Measurements marked *TBD (Day N)* are filled in on the day that produces them.
-> Architecture diagram (D6): the student's own draw.io diagram, with an editable source and a PNG/PDF export, is added on **Day 5** once the design is final.
+> Status: **final (Day 6)**. The design was written on Day 1, and the measurements were filled in from the evaluation (T4 = the executed Colab notebook, CPU = the laptop run; see [07-evaluation.md](07-evaluation.md)).
+
+## Architecture diagram (D6)
+My own draw.io diagrams, in the [`Architecture/`](../Architecture) folder:
+
+| Diagram | What it shows | Files |
+|---|---|---|
+| **FormBuddy architecture (D6)**, also Figure 1 of the report | every stage with its model and size, the data on each arrow, the 5 tools, guardrail points G1–G6, language steps L1–L5, the repair loops with thresholds | [editable `.drawio`](../Architecture/FormBuddy_architecture.drawio) · [PNG](../Architecture/FormBuddy_architecture.png) · [PDF](../Architecture/FormBuddy_architecture.pdf) |
+| FormBuddy modules (code map) | the same system as packages and files (`src/formbuddy/...`): which module calls which | [editable `.drawio`](../Architecture/FormBuddy_modules.drawio) · [PNG](../Architecture/FormBuddy_modules.png) |
+
+![FormBuddy architecture (D6)](../Architecture/FormBuddy_architecture.png)
+
+To edit a diagram, open the `.drawio` file at [app.diagrams.net](https://app.diagrams.net) (*File → Open from → Device*) or in the draw.io desktop app.
 
 ## 1. Scenario
 
@@ -54,7 +65,7 @@ The **LLM** is the only component that calls tools. Each call goes through the R
   - Grounding needs explicit bboxes the LLM can cite.
   - Keeping the VLM separate from the tool-calling LLM lets each be the best at its job within the T4 budget.
 - **Output: cascaded** (LLM text → normaliser → TTS).
-- *Measured:* per-stage latency share. *TBD (Day 5).*
+- *Measured:* median stage times on the T4 are VAD 0.13 s, ASR 0.77 s, OCR 4.5 s, VLM 38 s (once per form, then cached) and ReAct 7.3 s. On the CPU they are ASR 10.3 s, VLM 182 s and ReAct 33 s. The LLM and the VLM take most of the time.
 
 ### D2. Language handling
 - **Approach:** multilingual models end to end, with no translation step.
@@ -62,7 +73,7 @@ The **LLM** is the only component that calls tools. Each call goes through the R
   - The LLM gets the transcript as is and is told to reply in the detected language, keeping field labels in English (they're printed that way on the form).
   - MMS-TTS has separate Hindi and English voices, picked by the reply language.
 - **Where language appears:** it's detected at ASR, stored in the dialogue state, applied to the LLM reply and the screen text, and spoken through TTS.
-- **Cost:** a translation step (IndicTrans2) would add a model and its latency, and could mangle field names. *Measured:* WER for hi, en and code-mixed speech. *TBD (Day 5).*
+- **Cost:** a translation step (IndicTrans2) would add a model and its latency, and could mangle field names. *Measured:* language ID was right on 30/30 clips. WER (normalised) was Hindi 0.30, English 0.02, code-mixed 0.08 on the T4 (CPU: 0.29 / 0.03 / 0.08). There is no translation latency.
 
 ### D3. Does the VLM see every image?
 - **No. Only images that pass CLIP triage and the quality check.**
@@ -70,7 +81,7 @@ The **LLM** is the only component that calls tools. Each call goes through the R
   - Off-scope images (selfies, scenes, app screenshots) are refused without running the VLM.
 - **Saves:** one VLM call of about 3–8 s on T4, and it closes a path for off-scope abuse.
 - **Risk:** CLIP rejects a real form. To limit this, the bot asks ("this doesn't look like a form, send it anyway?") instead of refusing silently.
-- *Measured:* triage precision and recall, and the latency saved. *TBD (Day 5).*
+- *Measured:* P(form) is 0.994–1.000 on forms and 0.05–0.68 on photos. At the 0.80 threshold, 0/50 forms were refused and 0/25 photos let through. An off-scope photo costs 0.02 s of CLIP (T4) instead of a VLM read (38 s T4, 182 s CPU).
 
 ### D4. Guardrails: before, after, in parallel
 *Implemented on Day 4, see [06-guardrails.md](06-guardrails.md).*
@@ -106,7 +117,7 @@ The **LLM** is the only component that calls tools. Each call goes through the R
   - perception stages run in parallel
   - Whisper turbo instead of large-v3
   - the spoken reply is capped at 2 sentences
-- *Measured:* median time to first audio. *TBD (Day 5).*
+- *Measured:* median time to first audio is **9.2 s on the T4** (16.2 s on spoken turns, 1.1 s on image turns, the acknowledgement). On the CPU it is 31 s (51 s on spoken turns).
 
 ## 5. Changes log (diagram vs built system)
 | Date | Change | Reason |

@@ -198,6 +198,8 @@ code(r"""
 md(r"""
 ## 3 · Demo conversation (real models)
 One conversation that shows the six behaviours: **hear → see → act → ground → repair → reply**.
+It includes three repair paths (R3 "which box?", R2 blurred photo → retake, R1 no usable speech → **switch from voice to buttons**), two form images with a
+reference back to the first ("is this one worse than the one I sent before?"), a multi-step and a parallel tool call, and a booking that waits for "yes".
 Each turn prints what the user did, the spoken reply, the tools the agent called (`∥` = run in parallel), the evidence ids, and shows the
 marked form and the spoken audio.
 """)
@@ -268,6 +270,8 @@ code(r"""
 # ACT (parallel tools): two boxes in one English voice question
 _ = turn("🎤 en04 'What do I write in the fax number and phone number boxes?'",
          perception=perceive_turn(audio=clip("en04"), write_trace=False, run_id="colab-demo"))
+# the ReAct loop of this turn from the trace log: thought -> action (JSON tool call, ∥ pair) -> observation (tool result)
+!python scripts/show_trace.py --steps --n 1
 """)
 code(r"""
 # REPAIR: a blurred photo -> guided retake
@@ -276,10 +280,30 @@ _ = turn("📷 blurred photo", perception=perceive_turn(image=blurred, write_tra
          image=blurred, image_name="blurred.png")
 """)
 code(r"""
+# TWO VISUAL INPUTS + A REFERENCE TO AN EARLIER TURN: a second form, then "is this one worse than the one I sent before?"
+# compare_forms answers from both photos' quality records (Q1, Q2) and the fields read on each form
+form2 = Image.open(load_form("83635935").image_path).convert("RGB")
+_ = turn("📷 a second form (a memo)", perception=perceive_turn(image=form2, write_trace=False, run_id="colab-demo"),
+         image=form2, image_name="memo.png")
+_ = turn("🎤 en09 'Is this form worse than the one I sent before?'",
+         perception=perceive_turn(audio=clip("en09"), write_trace=False, run_id="colab-demo"))
+""")
+code(r"""
 # ACT with CONFIRMATION: booking is irreversible, so it is parked until an explicit yes
 _ = turn("⌨️ 'मुझे 28 दिसंबर को हेल्पडेस्क स्लॉट चाहिए'", text="मुझे 28 दिसंबर को हेल्पडेस्क स्लॉट चाहिए")
 _ = turn("⌨️ '11 बजे'", text="11 बजे")
 _ = turn("🎤 hi09 'हाँ, बुक कर दीजिए।'", perception=perceive_turn(audio=clip("hi09"), write_trace=False, run_id="colab-demo"))
+""")
+code(r"""
+# REPAIR R1 with a MODALITY SWITCH: two voice turns with no usable speech (only background noise, as in a noisy room).
+# The 1st gets "I didn't hear anything"; after the 2nd failure in a row FormBuddy switches from voice to buttons.
+import wave, numpy as np
+noise = (np.random.default_rng(613).normal(0, 0.002, 32000) * 32767).astype(np.int16)   # 2 s of faint noise, no speech
+with wave.open("/content/noisy_room.wav", "wb") as w:
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(noise.tobytes())
+for i in (1, 2):
+    _ = turn(f"🎤 voice turn {i}/2 with no usable speech (noise only)",
+             perception=perceive_turn(audio="/content/noisy_room.wav", write_trace=False, run_id="colab-demo"))
 """)
 
 md("## 4 · A blocked adversarial input\nThe input rail stops prompt injection (English, Hindi, Hinglish, and text printed inside an image) before the LLM sees it.")

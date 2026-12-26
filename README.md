@@ -13,7 +13,8 @@ This is an individual implementation of **BITS Pilani S2-25_PCAMZG517 Conversati
 | Code | https://github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/tree/main |
 | Notebook (D1), executed, outputs saved | [`notebooks/FormBuddy_MP2_V5.ipynb`](notebooks/FormBuddy_MP2_V5.ipynb) (also in the submission ZIP) · [Open in Colab](https://colab.research.google.com/github/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/blob/main/notebooks/FormBuddy_MP2_V5.ipynb) |
 | Demo video (D3) | **&lt;PlaceHolder link&gt;** |
-| Report (D2) and diagram (D6) | in the submission ZIP: `MP2_V5_2025paml613_report.pdf`, `FormBuddy_architecture.drawio` + `.png` / `.pdf` |
+| Architecture diagram (D6) | [`Architecture/`](Architecture): [FormBuddy_architecture.drawio](Architecture/FormBuddy_architecture.drawio) (editable) · [PNG](Architecture/FormBuddy_architecture.png) · [PDF](Architecture/FormBuddy_architecture.pdf); code map: [FormBuddy_modules.drawio](Architecture/FormBuddy_modules.drawio) · [PNG](Architecture/FormBuddy_modules.png) |
+| Report (D2) | in the submission ZIP: `MP2_V5_2025paml613_report.pdf` |
 
 ## What it does
 A citizen shows FormBuddy a photo of a scanned form and asks by voice, *"Yeh box mein kya likhna hai?"* (What goes in this box?). FormBuddy then:
@@ -47,7 +48,7 @@ Details, the v1 → v2 comparison and the three failure cases are in [docs/07-ev
 | # | Doc | Covers |
 |---|---|---|
 | 00 | [Setup, dataset and tool data](docs/00-setup-and-data.md) | install, FUNSD, field taxonomy, mock tool DB |
-| 01 | [Architecture design](docs/01-architecture.md) | T1 / R1: models, data flow, tools, guardrails, language, repairs, the 7 design decisions, changes log |
+| 01 | [Architecture design](docs/01-architecture.md) | T1 / R1: the D6 diagrams, models, data flow, tools, guardrails, language, repairs, the 7 design decisions, changes log |
 | 02 | [Perception pipeline](docs/02-perception.md) | T2 / R2: VAD, ASR, image quality, CLIP triage, OCR + VLM, trace log |
 | 03 | [LLM core, tools and ReAct](docs/03-agent-tools.md) | T3 / R3: 5 tools, JSON schemas + Pydantic, ReAct with its guards, parallel calls, confirmation gate |
 | 04 | [Grounding and repair](docs/04-grounding-repair.md) | T4 / R4: evidence IDs + citation check, the "this box" resolver, repair paths R1–R3, two-form references |
