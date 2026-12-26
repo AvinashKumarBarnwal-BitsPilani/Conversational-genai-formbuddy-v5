@@ -157,12 +157,13 @@ code(r"""
 """)
 
 md(r"""
-### 1.7 Voice clips (the student's real recordings are in the submission ZIP)
+### 1.7 Voice clips (the student's real recordings: link in the submission ZIP)
 The 30 spoken test clips (10 English, 12 Hindi, 8 code-mixed) were recorded by the student. They are personal voice data, so they are
-**not in the public GitHub repository**; they are inside the LMS submission ZIP as **`audio_raw.zip`**.
+**not in the public GitHub repository**. The LMS submission ZIP has a Google Drive link to them (**`audio_raw_link.txt`**, also in
+`SUBMISSION_CONTENTS.txt`): download **`audio_raw.zip`** from there (it is kept out of the ZIP for its 10 MB limit).
 
 **Evaluator: to hear and score the real voice, give this cell `audio_raw.zip`** in one of two ways:
-1. drag `audio_raw.zip` from the submission ZIP into Colab's **Files** panel (left sidebar, folder `/content`), then run the cell; or
+1. drag the downloaded `audio_raw.zip` into Colab's **Files** panel (left sidebar, folder `/content`), then run the cell; or
 2. set `USE_UPLOAD = True` below and pick the file when the *Choose Files* button appears.
 
 If no `audio_raw.zip` is given, the cell makes **synthetic** clips of the same 30 sentences with MMS-TTS (a robot voice),
@@ -173,7 +174,7 @@ The cell prints which kind is in use.
 code(r"""
 import glob, os
 %cd /content/formbuddy
-USE_UPLOAD = False   # True = show a "Choose Files" button for audio_raw.zip (the real recordings, from the submission ZIP)
+USE_UPLOAD = False   # True = show a "Choose Files" button for audio_raw.zip (the real recordings, from the link in the submission ZIP)
 ZIP = "/content/audio_raw.zip"   # or drop the file here via the Files panel; it is then used without any button
 os.makedirs("data/audio/raw", exist_ok=True)
 if os.path.exists(ZIP):
