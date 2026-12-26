@@ -4,6 +4,7 @@ from __future__ import annotations
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from formbuddy.grounding.evidence import EvidenceStore
+from formbuddy.guardrails.pii import log_redact_text
 
 LABEL_COLOUR = (220, 38, 38)  # red outline: the printed label
 VALUE_COLOUR = (37, 99, 235)  # blue fill: where the value is / goes
@@ -71,7 +72,9 @@ def details_table(evidence_ids: list[str], store: EvidenceStore, lang: str) -> s
             continue
         d = ev.data
         if ev.kind == "field":
-            rows.append((eid, d.get("label", ""), d.get("value") or ("(खाली)" if hi else "(blank)"), f"box {ev.bbox}" if ev.bbox else ""))
+            # a label can hold PII when OCR reads a contact line as a label ("CAROL ... AT 545-2934."): same pass as the logs
+            rows.append((eid, log_redact_text(d.get("label", "")), d.get("value") or ("(खाली)" if hi else "(blank)"),
+                         f"box {ev.bbox}" if ev.bbox else ""))
         elif eid.startswith("RULE-"):
             rows.append((eid, d.get("name_hi" if hi else "name_en", d.get("field", "")), d.get("rule_hi" if hi else "rule_en", ""),
                          f"{'उदाहरण' if hi else 'example'}: {d.get('example', '-')}"))

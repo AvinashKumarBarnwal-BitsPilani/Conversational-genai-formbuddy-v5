@@ -12,7 +12,7 @@
 | **Tools** | arguments restored from the vault (a real number is validated); results redacted again before the LLM sees them | `react._run_tool` |
 | **Irreversible tool** | booking parked until an explicit yes; slot must be free; one per turn | `react.run`, `manager` |
 | **PII #2** (after the LLM) | reply masked (`***-7392`, `G. B.`); a name or number the LLM **invents** (it only saw placeholders) triggers a retry; rule *example* values presented as facts trigger a retry | `manager._out`, `Redactor.new_pii` |
-| **PII #3** (logs) | every trace record is scrubbed with the session's vault + regex + NER before it is written | `trace.redact_for_log` |
+| **PII #3** (logs) | every trace record is scrubbed with the session's vault + regex + NER before it is written, then a stricter log-only pass: phones written `800/424-9876` or `545-2934` → `[PHONE]`, names NER misses (all caps, inside a long OCR line) → `[NAME]` (Day 8; the committed logs were re-scrubbed with `scripts/scrub_logs.py`). The same pass masks a box label that holds a contact line in the evidence table | `trace.redact_for_log`, `pii.log_redact_text` |
 
 **In parallel vs in sequence (design decision D4):**
 - **In parallel:** the image rail runs during the image turn, and the input rail on each spoken turn. Both take under 0.1 s each, so neither adds noticeable latency.

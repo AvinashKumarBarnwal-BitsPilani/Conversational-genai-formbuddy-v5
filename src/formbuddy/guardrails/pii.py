@@ -209,6 +209,61 @@ class Redactor:
         return obj
 
 
+# Extra pass for LOGS only (Day 8, PII check of the D4 trace log). The live redactor leaves these alone on purpose
+# ("12/10/98" is a date, "PHONE NUMBER" is a label), but a log is read only by people, so it may over-redact:
+#  - phones written as 800/424-9876 or as 7 digits (545-2934), e.g. contact lines that OCR read as field labels;
+#  - names NER misses: all-caps ("CAROL DOKTORSKI") or in a long OCR line ("Call Connie Drath or ...").
+LOG_PHONES = [re.compile(r"(?<!\d)\d{3}/\d{3}-\d{4}(?!\d)"), re.compile(r"(?<![\d/-])\d{3}-\d{4}(?![\d/-])")]
+LOG_NOT_NAMES = {"shipped", "via", "handling", "requirements", "article", "receipt", "shown", "below", "above", "store", "superior",
+                 "convenience", "quarterly", "address", "court", "company", "office", "street", "service", "worldwide", "notice"}
+NAME_SPAN = re.compile(r"\b(?:[A-Z][a-z]+|[A-Z]{2,})(?:\s+(?:[A-Z]\.\s*)?(?:[A-Z][a-z]+|[A-Z]{2,})){1,3}\b")
+
+
+def log_redact_text(text: str) -> str:
+    """Stricter redaction of one log string: extra phone shapes -> [PHONE], 2-3 word names NER confirms -> [NAME]."""
+    if not text:
+        return text
+    for pat in LOG_PHONES:
+        text = pat.sub("[PHONE]", text)
+    nlp = _nlp()
+    if nlp is None:
+        return text
+
+    def is_name(words: list[str]) -> bool:
+        """NER, run on these words alone in title case, calls all of them one PERSON (and none is a label word)."""
+        if any(w.lower().strip(".:,") in NOT_NAMES | LOG_NOT_NAMES for w in words):
+            return False
+        cand = " ".join(words).title()
+        ents = nlp(cand).ents
+        return len(ents) == 1 and ents[0].label_ == "PERSON" and ents[0].text == cand
+
+    def name(m: re.Match) -> str:
+        """In a capitalised run of words, replace the longest 2-3 word piece NER confirms as a name ("Call Connie Drath")."""
+        span = m.group(0)
+        if PLACEHOLDER.search(span) or m.string[m.end():m.end() + 1] == ":":   # "SHIPPED VIA:" is a field label
+            return span
+        words = span.split()
+        for n in range(len(words), 1, -1):
+            for i in range(len(words) - n + 1):
+                if is_name(words[i:i + n]):
+                    return " ".join(words[:i] + ["[NAME]"] + words[i + n:])
+        return span
+
+    return NAME_SPAN.sub(name, text)
+
+
+def _log_pass(obj):
+    """Apply log_redact_text to every string of a (redacted) record, except ids, dates and times."""
+    if isinstance(obj, str):
+        return log_redact_text(obj)
+    if isinstance(obj, dict):
+        keep = {"record_id", "date", "time", "free", "next_free_date", "booking_ref", "turn_id", "started_at", "field_type"}
+        return {k: (v if k in keep else _log_pass(v)) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return type(obj)(_log_pass(v) for v in obj)
+    return obj
+
+
 def scrub(obj, redactor: Redactor | None = None):
-    """Redact any object for logging (a fresh redactor if none is given: regex + NER only)."""
-    return (redactor or Redactor()).redact_obj(obj)
+    """Redact any object for logging: the conversation's redactor (or a fresh one: regex + NER), then the stricter log pass."""
+    return _log_pass((redactor or Redactor()).redact_obj(obj))
