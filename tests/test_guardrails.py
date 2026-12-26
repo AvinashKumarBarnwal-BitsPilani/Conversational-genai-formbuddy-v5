@@ -200,3 +200,20 @@ def test_details_table_is_masked_too(session):
     turn = TurnResult("The TO box [1-F1].", [], "en", ["1-F1", "1-F2"])
     table = compose(turn, s.store, {}, mask=s._out).table_md
     assert "George Baroody" not in table and "335-7392" not in table and "G. B." in table and "***-7392" in table
+
+
+def test_log_pass_catches_what_the_live_redactor_leaves():
+    """Logs only (D4): slash and 7-digit phones, and names NER misses (all caps, inside a long OCR line), are replaced."""
+    from formbuddy.guardrails.pii import log_redact_text, scrub
+    assert log_redact_text("Questions? Call Ravi Kumaar or <NAME_5> at 800/424-9876.") == "Questions? Call [NAME] or <NAME_5> at [PHONE]."
+    assert log_redact_text("RAVI KUMAAR AT 545-2934.") == "[NAME] AT [PHONE]."
+    rec = scrub({"record_id": "VAL-1", "ocr": ["Call Ravi Kumaar on 415/986-5566"]})
+    assert rec["record_id"] == "VAL-1" and "Ravi" not in rec["ocr"][0] and rec["ocr"][0].endswith("on [PHONE]")
+
+
+def test_log_pass_keeps_labels_dates_and_ids():
+    """Field labels, dates and evidence ids stay readable in the log."""
+    from formbuddy.guardrails.pii import log_redact_text
+    for s in ["SENDER /PHONE NUMBER:", "SHIPPED VIA:", "NUMBER OF PAGES INCLUDING COVER SHEET:", "Write the date as 12/10/1998 [RULE-date] [1-F4]",
+              "San Francisco, California 94111", "DATE FILED"]:
+        assert log_redact_text(s) == s
