@@ -103,7 +103,10 @@ if stale:  # this kernel still holds the old version in memory: restart once so 
     os.kill(os.getpid(), 9)
 """)
 
-md("### 1.4 Ollama + Qwen2.5-7B-Instruct (Q4_K_M)\nThe dialogue LLM runs in Ollama, the same as on the laptop.")
+md("### 1.4 Ollama + Qwen2.5-7B-Instruct (Q4_K_M)\nThe dialogue LLM runs in Ollama, the same as on the laptop.\n\n"
+   "The cell ends with one short warm-up chat, which loads the 7B model onto the GPU **before** the vision model takes its share. "
+   "Without it, the demo's first LLM call cold-started next to the VLM and ran into the 180 s timeout (the turn then fell back to a "
+   "rule-based answer). `ollama ps` should show `100% GPU`.")
 code(r"""
 import os
 %cd /content/formbuddy
@@ -117,7 +120,9 @@ for _ in range(60):
     except Exception:
         time.sleep(1)
 !ollama pull qwen2.5:7b-instruct-q4_K_M 2>&1 | tail -1
-!ollama list
+# warm-up with FormBuddy's own client (same num_ctx, so Ollama keeps this copy loaded instead of reloading it later)
+!python -c "import time; from formbuddy.agent.llm import OllamaLLM; t = time.time(); OllamaLLM(timeout_s=600).chat([{'role': 'user', 'content': 'Say OK.'}]); print(f'LLM warm-up: {time.time() - t:.0f} s')"
+!ollama ps
 """)
 
 md(r"""

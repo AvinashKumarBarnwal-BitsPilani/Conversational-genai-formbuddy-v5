@@ -270,6 +270,32 @@ def _overlaps(a: Box | None, b: Box | None) -> bool:
     return bool(a and b and a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3])
 
 
+VALUE_GAP_PX = 150  # a value printed this far right of its label (same row) still belongs to it
+
+
+def value_to_right(box: Box | None, lines: list[OcrLine], taken: list[tuple]) -> OcrLine | None:
+    """The OCR line holding a label's value when OCR read the value as a separate line ("DATE:" | "12/10/98").
+
+    The line must sit on the label's row (vertical overlap at least half the shorter height), start right of the
+    label within VALUE_GAP_PX, not read like a label itself, and not be a box some field already uses. Nearest wins.
+    Without this the field has no value box, and a tap on the value snaps to whichever box is nearest instead.
+    """
+    if not box:
+        return None
+    best, gap_best = None, VALUE_GAP_PX + 1
+    for line in lines:
+        b = line.box
+        overlap = min(box[3], b[3]) - max(box[1], b[1])
+        gap = b[0] - box[2]
+        if overlap < 0.5 * min(box[3] - box[1], b[3] - b[1]) or not -4 <= gap <= VALUE_GAP_PX:
+            continue
+        if OCR_LABEL.match(line.text) or any(_overlaps(b, f[2]) or _overlaps(b, f[3]) for f in taken):
+            continue
+        if gap < gap_best:
+            best, gap_best = line, gap
+    return best
+
+
 def recover_from_ocr(lines: list[OcrLine], fields: list[tuple]) -> list[tuple]:
     """Fields the VLM missed but OCR read, as (label, value, box, value_box, source, box_source) tuples.
 
@@ -292,6 +318,10 @@ def recover_from_ocr(lines: list[OcrLine], fields: list[tuple]) -> list[tuple]:
             continue
         snapped = snap_label(lab + ":", [line])
         box, vbox = snapped if snapped else (line.box, None)
+        if vbox is None:  # "DATE:" alone on its line: the value is the next line on the same row
+            right = value_to_right(box, lines, taken)
+            if right:
+                val, vbox = val or right.text.strip(), right.box
         out.append((lab + ":", val, box, vbox, "ocr", "ocr"))
     return out
 
@@ -346,6 +376,10 @@ def describe(img: Image.Image, ocr_lines: list[OcrLine] | None = None) -> Visual
         if snapped:
             box, vbox = snapped
             box_src = "ocr"
+            if vbox is None:  # OCR read the value as its own line on the same row
+                right = value_to_right(box, ocr_lines, fields)
+                if right:
+                    val, vbox = val or right.text.strip(), right.box
         fields.append((lab, val, box, vbox, src, box_src))
     if ocr_lines:
         fields += recover_from_ocr(ocr_lines, fields)
