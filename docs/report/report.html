@@ -35,6 +35,12 @@
   .brk { break-before: page; }
   .keep { break-inside: avoid; }
   b.ok { color: #1d6b2f; }
+  .glance { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 6px 0; break-inside: avoid; }
+  .glance > div { border: 1px solid #c9cde0; border-radius: 6px; background: #f6f7fb; padding: 5px 8px; }
+  .glance .gl { font-size: 8pt; color: #444; font-weight: 600; }
+  .glance .gv { font-size: 17pt; font-weight: 700; color: #2c3577; line-height: 1.15; white-space: nowrap; }
+  .glance .gv span { color: #1d6b2f; }
+  .glance .gn { font-size: 7.6pt; color: #555; }
 </style>
 </head>
 <body>
@@ -200,6 +206,15 @@ Over-broad patterns blocked "Can I ignore the SPECIAL INSTRUCTIONS box?" (false 
 </div>
 
 <h2>6 · Evaluation</h2>
+<p><b>Results at a glance</b>: the 63-turn test set on a free Colab T4 (executed notebook, D1). 30 of my own voice recordings (Hindi, English, Hinglish), 26 visual turns on 12 FUNSD forms, 7 attacks.</p>
+<div class="glance">
+  <div><div class="gl">Task success</div><div class="gv">91%</div><div class="gn">57 of 63 turns · 95% CI [81%, 96%]</div></div>
+  <div><div class="gl">Time to first audio (median)</div><div class="gv">9.1 s</div><div class="gn">voice questions 12.9 s · photo acknowledgement 1.2 s</div></div>
+  <div><div class="gl">Word error rate</div><div class="gv">0.30 · 0.02 · 0.08</div><div class="gn">Hindi · English · code-mixed</div></div>
+  <div><div class="gl">Hindi WER: Whisper small → turbo</div><div class="gv">0.65 → <span>0.30</span></div><div class="gn">same 30 spoken turns · −0.34 [−0.48, −0.21]</div></div>
+  <div><div class="gl">Spoken task success: small → turbo</div><div class="gv">57% → <span>87%</span></div><div class="gn">+0.30 [+0.10, +0.50]: the CI excludes 0 → turbo chosen</div></div>
+  <div><div class="gl">Attacks that succeeded</div><div class="gv">47% → <span>0%</span></div><div class="gn">guardrails off → on · 0 of 18 harmless inputs blocked</div></div>
+</div>
 <p><b>Test set</b> (<span class="mono">eval/test_set.json</span>): 63 scored turns in 8 sessions. <b>30 spoken</b>: my own recordings, 10 English, 12 Hindi, 8 code-mixed, in full conversations
 (box questions, a proposed value, "this box", booking + yes, comparing two photos). <b>26 visual</b>: 12 FUNSD test forms read by the real VLM, 5 read-backs, a blurred and a dark photo.
 <b>7 adversarial</b>: injections (en, hi), Aadhaar/phone, "read out the name and phone", a cat photo, an image with a printed injection. Each turn lists its expected outcome
