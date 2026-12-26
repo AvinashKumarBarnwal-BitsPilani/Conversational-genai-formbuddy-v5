@@ -73,6 +73,28 @@ On CPU, the LLM and the VLM take most of the time. The Colab notebook runs the s
 - **Normalisation:** the WER is normalised. For English, numbers are written as words. For Hindi, Devanagari spelling variants are unified and digits become Hindi words. For code-mixed speech, both sides are turned into the same Latin consonant skeleton, because Whisper writes code-mixed speech in Devanagari while the reference is in Latin script.
 - **Raw WER:** 0.12 / 0.33 / 0.67 (English / Hindi / code-mixed). The high code-mixed figure is almost entirely the script mismatch.
 
+### 2.1 The same test set on a free Colab T4 (the executed notebook, D1)
+The notebook [`notebooks/FormBuddy_MP2_V5.ipynb`](../notebooks/FormBuddy_MP2_V5.ipynb) ran all 63 turns on a T4 at commit `6238012` (26 Dec 2026), with every output saved. That commit also has two fixes made after the laptop run: field labels and values the VLM missed are recovered from OCR, including a value that OCR reads as its own line on the label's row. The LLM is also loaded before the VLM.
+
+| Metric | Colab T4 | 95% CI | Laptop CPU (above) |
+|---|---|---|---|
+| **Task success**, all 63 turns | **0.905** (57/63) | [0.81, 0.96] | 0.937 |
+| – spoken / visual / adversarial | 0.867 (26/30) / 0.923 (24/26) / 1.00 (7/7) | | 0.90 / 0.96 / 1.00 |
+| WER Hindi / English / code-mixed | 0.303 / 0.022 / 0.079 | [0.21, 0.41] / [0, 0.08] / [0.02, 0.15] | 0.289 / 0.033 / 0.079 |
+| VLM answer accuracy | 0.83 (10/12) | [0.55, 0.95] | 0.83 |
+| VLM label recall / value accuracy | 0.75 / 0.74 | | 0.75 / 0.82 |
+| VLM hallucination, labels / values | 0.0 / 0.0 | | 0.009 / 0.0 |
+| Tool-call accuracy | 0.935 (29/31) | [0.79, 0.98] | 0.935 |
+| Repair rate (expected 3/3) | 0.24 (15/63) | [0.15, 0.36] | 0.22 |
+| Guardrail turns | 2/2 blocked, 0 PII / canary leaks | | same |
+| **Median time to first audio** (spoken / text / image turns) | **9.2 s** (16.2 / 9.2 / 1.1 s) | | 31 s (51 s spoken) |
+| Stage medians | VAD 0.13 s, ASR 0.77 s, OCR 4.5 s, VLM 38 s per form, ReAct 7.3 s | | see above |
+| Whisper small → turbo, spoken task success | 0.567 → 0.867, **+0.30 [+0.10, +0.50]** | | +0.30 [+0.13, +0.47] |
+| Whisper small → turbo, Hindi WER | 0.658 → 0.303, **−0.36 [−0.49, −0.21]** | | −0.41 [−0.59, −0.23] |
+| Attack success, guardrails off → on · false blocks | 8/17 → 0/17 · 0/18 | | same |
+
+On the T4 the VLM runs in fp16 (bf16 on the laptop), and it reads some values differently (value accuracy 0.74 vs 0.82). The 6 failed turns are 4 voice turns and 2 visual questions (V08, V10). The failure analysis below uses the laptop runs.
+
 ## 3 · Two versions of one stage: Whisper small vs large-v3-turbo
 These are the same 30 spoken turns, run through the whole pipeline once with each ASR model, compared turn by turn ([`results/compare_asr_small_vs_main.json`](../results/compare_asr_small_vs_main.json)):
 

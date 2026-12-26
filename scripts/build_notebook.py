@@ -52,7 +52,7 @@ code(r"""
 
 md("### 1.2 Code (pinned commit)\nThe repository is public. `REF` pins the exact version that was evaluated.")
 code(r"""
-REF = "feature/day-5-Task-7-8-eval-submission"   # becomes "main" (or the submission tag) after the Day 5 merge
+REF = "main"   # the submitted run was evaluated at commit 6238012 (printed below), which is on main
 REPO = "https://github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5.git"
 import os
 if not os.path.exists("/content/formbuddy"):
@@ -66,7 +66,8 @@ md("### 1.3 Packages (pinned in `requirements.txt`)\nColab's pre-installed CUDA 
    "Colab's own `numba` and `datasets` pin an older numpy / huggingface_hub. FormBuddy does not use them, so they are removed during the "
    "install and put back without their dependencies, which keeps Colab's other packages importable and pip quiet.\n\n"
    "Colab loads its old numpy at start-up, so the cell then **restarts the runtime once** "
-   "(Colab may say the session restarted/crashed: that is planned). Continue with 1.4; do not re-run 1.1–1.3.\n\n"
+   "(Colab may say the session restarted/crashed: that is planned). Continue with 1.4 (*Runtime → Run cell and below*); 1.1–1.2 need not run again.\n\n"
+   "**Expected red text on a fresh runtime:** the first time this cell runs, pip prints a red block `ERROR: pip's legacy dependency resolver does not consider dependency conflicts…` listing Colab packages that need `numba` or `datasets` (librosa, umap-learn, cuml, torchtune…). It appears because those two packages are removed for a moment while the requirements install; the cell puts them back a few lines later, and nothing FormBuddy uses is affected. **Run this cell once more and the red block is gone** (everything is installed, so pip has nothing to report; the runtime does not restart a second time). The black `… has requirement …` lines that remain are pip's notes about Colab packages FormBuddy never imports.\n\n"
    "**CUDA 12 for Whisper:** faster-whisper's engine (CTranslate2 4.9) is built for CUDA 12, while Colab's torch now uses CUDA 13, "
    "so the cell also installs NVIDIA's cuBLAS 12 wheel. FormBuddy loads it inside the process when Whisper starts "
    "(`perception/asr.py → preload_cuda12_blas`), so no `LD_LIBRARY_PATH` change and no extra restart are needed. "

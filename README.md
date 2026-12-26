@@ -9,9 +9,10 @@ This is an individual implementation of **BITS Pilani S2-25_PCAMZG517 Conversati
 | Variant | 5: FormBuddy Form Helper |
 | Chosen language | **Hindi**, with English (code-mixed Hinglish is supported too) |
 | Dataset | FUNSD (not redistributed, see the [licence note](#dataset-and-licences)) |
-| Runtime | Free Google Colab T4 (graded run) · CPU laptop (development and evaluation) |
-| Notebook (D1) | [`notebooks/FormBuddy_MP2_V5.ipynb`](notebooks/FormBuddy_MP2_V5.ipynb) · [Open in Colab](https://colab.research.google.com/github/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/blob/main/notebooks/FormBuddy_MP2_V5.ipynb) |
-| Demo video (D3) | **[link added after upload]** |
+| Runtime | Free Google Colab T4 (the executed notebook) · CPU laptop (development and the failure analysis) |
+| Code | https://github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/tree/main |
+| Notebook (D1), executed, outputs saved | [`notebooks/FormBuddy_MP2_V5.ipynb`](notebooks/FormBuddy_MP2_V5.ipynb) (also in the submission ZIP) · [Open in Colab](https://colab.research.google.com/github/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/blob/main/notebooks/FormBuddy_MP2_V5.ipynb) |
+| Demo video (D3) | **&lt;PlaceHolder link&gt;** |
 | Report (D2) and diagram (D6) | in the submission ZIP: `MP2_V5_2025paml613_report.pdf`, `FormBuddy_architecture.drawio` + `.png` / `.pdf` |
 
 ## What it does
@@ -29,15 +30,16 @@ A citizen shows FormBuddy a photo of a scanned form and asks by voice, *"Yeh box
 
 Every claim cites evidence (a field box, a transcript span or a tool record). PII is redacted before the LLM, in replies and in logs.
 
-## Results (63-turn test set, laptop CPU)
-| Metric | Result (95% CI) |
-|---|---|
-| Task success | **0.937** (59/63) [0.85, 0.98] |
-| WER Hindi / English / code-mixed | 0.289 / 0.033 / 0.079 |
-| VLM answer accuracy · hallucination (labels / values) | 0.83 (10/12) · 0.009 / 0.0 |
-| Tool-call accuracy · repair rate | 0.935 · 0.22 |
-| Attack success, guardrails off → on · false blocks | 47% → 0% · 0/18 |
-| Whisper small → turbo, task success on spoken turns | 0.60 → 0.90, difference +0.30 [+0.13, +0.47] |
+## Results (63-turn test set, 95% CIs)
+| Metric | Colab T4 (executed notebook) | Laptop CPU |
+|---|---|---|
+| Task success | **0.905** (57/63) [0.81, 0.96] | **0.937** (59/63) [0.85, 0.98] |
+| WER Hindi / English / code-mixed | 0.303 / 0.022 / 0.079 | 0.289 / 0.033 / 0.079 |
+| VLM answer accuracy · hallucination (labels / values) | 0.83 (10/12) · 0.0 / 0.0 | 0.83 (10/12) · 0.009 / 0.0 |
+| Tool-call accuracy · repair rate | 0.935 · 0.24 | 0.935 · 0.22 |
+| Median time to first audio (spoken turns) | **9.2 s** (16.2 s) | 31 s (51 s) |
+| Attack success, guardrails off → on · false blocks | 47% → 0% · 0/18 | 47% → 0% · 0/18 |
+| Whisper small → turbo, task success on spoken turns | 0.567 → 0.867, +0.30 [+0.10, +0.50] | 0.60 → 0.90, +0.30 [+0.13, +0.47] |
 
 Details, the v1 → v2 comparison and the three failure cases are in [docs/07-evaluation.md](docs/07-evaluation.md).
 
@@ -68,10 +70,12 @@ Details, the v1 → v2 comparison and the three failure cases are in [docs/07-ev
 - **Versions:** library versions are pinned in [`requirements.txt`](requirements.txt). The model per profile (laptop / colab) and the repair thresholds are in [`configs/models.yaml`](configs/models.yaml).
 - **Revisions:** the full commit hash of every Hugging Face model is in [`configs/model_revisions.json`](configs/model_revisions.json). Each model is loaded with its own processor at that revision.
 
-## Run it on Colab (graded run)
+## Run it on Colab
+The notebook in the repo (and in the ZIP) is already executed with every output saved, so it can be read without running it. To run it again:
+
 1. Open the notebook with the Colab link above. Choose **Runtime → Change runtime type → T4 GPU**.
 2. Optional: to use the real voice recordings instead of synthetic clips, take `audio_raw.zip` out of the submission ZIP and drop it into the Colab **Files** panel (`/content/audio_raw.zip`). Cell 1.7 picks it up and prints how many real and synthetic clips are in use. It is not in the public repo, because the recordings are personal data.
-3. Click **Runtime → Run all**. Cell 1.3 restarts the runtime once, if Colab had an old numpy loaded. After that, run all again.
+3. Click **Runtime → Run all**. Cell 1.3 restarts the runtime once, if Colab had an old numpy loaded. Then click cell 1.4 and choose **Runtime → Run cell and below**. On a fresh runtime 1.3 also prints a red pip "dependency conflicts" list; it is expected (see the note in 1.3), and running 1.3 once more clears it. The full run takes about 1.5 h on a T4.
 
 The notebook installs the pinned packages, starts Ollama with Qwen2.5-7B, downloads FUNSD from its official site and the models at their pinned revisions, and then runs:
 

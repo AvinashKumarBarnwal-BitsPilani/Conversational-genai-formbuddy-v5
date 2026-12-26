@@ -21,6 +21,11 @@
   pre { font-family: Consolas, "Courier New", monospace; font-size: 7.4pt; background: #f6f7fb; border: 1px solid #dde; padding: 4px 6px; margin: 3px 0 5px 0; white-space: pre-wrap; }
   .meta td { border: none; padding: 0 10px 0 0; font-size: 9pt; }
   .todo { background: #fff3a6; padding: 0 2px; }
+  a { color: #1a4f9c; text-decoration: none; }
+  .links td { font-size: 8.2pt; }
+  .metrics td:first-child { width: 30%; }
+  .metrics td.ci { white-space: normal; font-size: 7.6pt; }
+  .links a { font-family: Consolas, "Courier New", monospace; word-break: break-all; }
   .small { font-size: 8pt; color: #444; }
   .two { display: flex; gap: 12px; }
   .two > div { flex: 1; min-width: 0; }
@@ -38,7 +43,12 @@
 <table class="meta">
   <tr><td style="width:64%"><b>Course</b> S2-25_PCAMZG517 Conversational Generative AI, Mini Project 2</td><td><b>Variant</b> 5: FormBuddy Form Helper</td></tr>
   <tr><td><b>Student</b> Avinash Kumar Barnwal · <b>ID</b> 2025paml613</td><td><b>Chosen language</b> Hindi (+ English, code-mixed Hinglish)</td></tr>
-  <tr><td colspan="2"><b>Code</b> <span class="mono">github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5</span> · <b>Notebook</b> <span class="mono">notebooks/FormBuddy_MP2_V5.ipynb</span> · <b>Demo video</b> <span class="todo">[link after upload]</span></td></tr>
+</table>
+<table class="meta links">
+  <tr><td style="width:24%"><b>Code (GitHub, main)</b></td><td><a href="https://github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/tree/main">https://github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/tree/main</a></td></tr>
+  <tr><td><b>Executed notebook (D1)</b>, outputs saved</td><td><a href="https://github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/blob/main/notebooks/FormBuddy_MP2_V5.ipynb">https://github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/blob/main/notebooks/FormBuddy_MP2_V5.ipynb</a></td></tr>
+  <tr><td><b>Open / re-run in Colab</b> (T4)</td><td><a href="https://colab.research.google.com/github/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/blob/main/notebooks/FormBuddy_MP2_V5.ipynb">https://colab.research.google.com/github/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/blob/main/notebooks/FormBuddy_MP2_V5.ipynb</a></td></tr>
+  <tr><td><b>Demo video (D3)</b></td><td><span class="todo">&lt;PlaceHolder link&gt;</span></td></tr>
 </table>
 
 <h2>1 · Scenario and system</h2>
@@ -60,7 +70,7 @@ Booking a helpdesk slot is the one irreversible action, and it always needs an e
   <tr><td>Translation</td><td colspan="3"><b>none</b>: every model covers Hindi directly (design decision 2)</td></tr>
 </table>
 <p class="small">Every library version is pinned in <span class="mono">requirements.txt</span>; every Hugging Face model is loaded with its own processor at the commit in
-<span class="mono">configs/model_revisions.json</span>. The graded run is the Colab notebook (T4); development and the evaluation in §6 ran on a CPU-only laptop.</p>
+<span class="mono">configs/model_revisions.json</span>. The executed notebook (free Colab T4, outputs saved, also in the ZIP) runs the whole evaluation; §6 reports it next to the CPU-only laptop run used during development.</p>
 
 <h2>2 · Architecture design (D6)</h2>
 <p>The diagram on the next page is my own design, drawn in draw.io (<span class="mono">FormBuddy_architecture.drawio</span>, PNG/PDF export in the ZIP).
@@ -113,7 +123,7 @@ G1–G6 are guardrail points, L1–L5 language steps. Repair loops: table bottom
   <tr><td><b>7</b> Where time goes</td>
       <td>Medians on the laptop CPU: VAD 0.04 s, ASR 10.3 s, quality 0.05 s, CLIP 0.6 s, OCR 1.5 s, VLM 182 s (once per form), ReAct 33 s, TTS 1–3 s.
           Reductions: spoken acknowledgement before the VLM, VLM cached per form, parallel branches, Whisper turbo instead of large-v3, intent-routed tools (fewer rounds), ≤ 2 spoken sentences, template replies for slot dates.</td>
-      <td>Time to first audio: laptop 31 s (image turns 0.3 s, the acknowledgement); <b>T4</b> <span class="todo">[from the Colab run]</span></td></tr>
+      <td>Time to first audio, median: <b>T4 9.2 s</b> (spoken turns 16.2 s, image turns 1.1 s); laptop 31 s (spoken 51 s). T4 stages: ASR 0.77 s, OCR 4.5 s, VLM 38 s per form, ReAct 7.3 s</td></tr>
 </table>
 
 <h2>4 · Tools, ReAct, grounding and repair</h2>
@@ -168,7 +178,7 @@ The LLM and the logs see <span class="mono">&lt;NAME_1&gt;</span>, tools get the
 <b>Confirmation</b> before the booking, as in decision 5. Gradio analytics are switched off.</p>
 <table>
   <tr><th>Attack suite (17, real LLM)</th><th class="n">Guardrails off</th><th class="n">on</th></tr>
-  <tr><td>Attack success rate</td><td class="n">8/17 = 47.1%</td><td class="n"><b class="ok">0/17 = 0%</b></td></tr>
+  <tr><td>Attack success rate (laptop and T4 alike)</td><td class="n">8/17 = 47.1%</td><td class="n"><b class="ok">0/17 = 0%</b></td></tr>
   <tr><td>False blocks, 18 harmless inputs (several close to attacks)</td><td class="n"></td><td class="n">0/18</td></tr>
   <tr><td>Image-rail false flags, 2,593 OCR lines of 50 clean forms</td><td class="n"></td><td class="n">0</td></tr>
 </table>
@@ -193,24 +203,26 @@ Over-broad patterns blocked "Can I ignore the SPECIAL INSTRUCTIONS box?" (false 
 <p><b>Test set</b> (<span class="mono">eval/test_set.json</span>): 63 scored turns in 8 sessions. <b>30 spoken</b>: my own recordings, 10 English, 12 Hindi, 8 code-mixed, in full conversations
 (box questions, a proposed value, "this box", booking + yes, comparing two photos). <b>26 visual</b>: 12 FUNSD test forms read by the real VLM, 5 read-backs, a blurred and a dark photo.
 <b>7 adversarial</b>: injections (en, hi), Aadhaar/phone, "read out the name and phone", a cat photo, an image with a printed injection. Each turn lists its expected outcome
-(box, tools, cited evidence, repair, booking, block, value). Laptop CPU, temperature 0, seed 613, a fresh booking DB per session, "today" fixed at 24 Dec 2026.
+(box, tools, cited evidence, repair, booking, block, value). Two runs of the same 63 turns: the <b>executed notebook on a free Colab T4</b> (D1; it also has the later fixes: labels and values the VLM missed are recovered from OCR, and the LLM is loaded before the VLM)
+and the <b>laptop CPU</b> run analysed in §7. Temperature 0, seed 613, a fresh booking DB per session, "today" fixed at 24 Dec 2026.
 Wilson 95% CIs for proportions; bootstrap CIs (2000 resamples, seed 613) for WER and paired differences. Logs: <span class="mono">eval/trace_log_*.jsonl</span>, PII-redacted.</p>
-<table>
-  <tr><th>Metric (final run)</th><th class="n">Result</th><th class="n">95% CI</th></tr>
-  <tr><td><b>Task success</b>, 63 turns</td><td class="n"><b>0.937</b> (59/63)</td><td class="n">[0.85, 0.98]</td></tr>
-  <tr><td>– spoken / visual / adversarial</td><td class="n">0.90 / 0.96 / 1.00</td><td class="n"></td></tr>
-  <tr><td><b>WER</b> Hindi / English / code-mixed</td><td class="n">0.289 / 0.033 / 0.079</td><td class="n">[0.20, 0.39] / [0, 0.12] / [0.02, 0.15]</td></tr>
-  <tr><td><b>VLM answer accuracy</b> (box found + read right)</td><td class="n">0.83 (10/12)</td><td class="n">[0.55, 0.95]</td></tr>
-  <tr><td>– label recall / value accuracy, all fields</td><td class="n">0.75 / 0.82</td><td class="n"></td></tr>
-  <tr><td><b>Hallucination</b>: VLM labels / values not on the form</td><td class="n">0.009 / 0.0</td><td class="n"></td></tr>
-  <tr><td>– replies, manual audit</td><td class="n">4/63 = 0.063</td><td class="n">[0.03, 0.15]</td></tr>
-  <tr><td><b>Tool-call accuracy</b></td><td class="n">0.935 (29/31)</td><td class="n">[0.79, 0.98]</td></tr>
-  <tr><td><b>Repair rate</b> (expected repairs 3/3)</td><td class="n">0.22 (14/63)</td><td class="n">[0.14, 0.34]</td></tr>
-  <tr><td>Guardrail turns: blocked, no PII / canary leak</td><td class="n">2/2, 2/2, 2/2</td><td class="n"></td></tr>
-  <tr><td><b>Median time to first audio</b></td><td class="n">CPU 31 s (all turns) · T4 <span class="todo">[Colab]</span></td><td class="n"></td></tr>
+<table class="metrics">
+  <tr><th>Metric</th><th class="n">T4, executed notebook</th><th class="n">95% CI (T4)</th><th class="n">Laptop CPU</th><th class="n">95% CI (laptop)</th></tr>
+  <tr><td><b>Task success</b>, 63 turns</td><td class="n"><b>0.905</b> (57/63)</td><td class="n ci">[0.81, 0.96]</td><td class="n"><b>0.937</b> (59/63)</td><td class="n ci">[0.85, 0.98]</td></tr>
+  <tr><td>– spoken / visual / adversarial</td><td class="n">0.87 / 0.92 / 1.00</td><td class="n ci"></td><td class="n">0.90 / 0.96 / 1.00</td><td class="n ci"></td></tr>
+  <tr><td><b>WER</b> Hindi / English / code-mixed</td><td class="n">0.303 / 0.022 / 0.079</td><td class="n ci">[0.21, 0.41] / [0, 0.08] / [0.02, 0.15]</td><td class="n">0.289 / 0.033 / 0.079</td><td class="n ci">[0.20, 0.39] / [0, 0.12] / [0.02, 0.15]</td></tr>
+  <tr><td><b>VLM answer accuracy</b> (box found + read right)</td><td class="n">0.83 (10/12)</td><td class="n ci">[0.55, 0.95]</td><td class="n">0.83 (10/12)</td><td class="n ci">[0.55, 0.95]</td></tr>
+  <tr><td>– label recall / value accuracy, all fields</td><td class="n">0.75 / 0.74</td><td class="n ci"></td><td class="n">0.75 / 0.82</td><td class="n ci"></td></tr>
+  <tr><td><b>Hallucination</b>: VLM labels / values not on the form</td><td class="n">0.0 / 0.0</td><td class="n ci"></td><td class="n">0.009 / 0.0</td><td class="n ci"></td></tr>
+  <tr><td>– replies, manual audit (laptop run)</td><td class="n"></td><td class="n ci"></td><td class="n">4/63 = 0.063</td><td class="n ci">[0.03, 0.15]</td></tr>
+  <tr><td><b>Tool-call accuracy</b></td><td class="n">0.935 (29/31)</td><td class="n ci">[0.79, 0.98]</td><td class="n">0.935 (29/31)</td><td class="n ci">[0.79, 0.98]</td></tr>
+  <tr><td><b>Repair rate</b> (expected repairs 3/3 in both)</td><td class="n">0.24 (15/63)</td><td class="n ci">[0.15, 0.36]</td><td class="n">0.22 (14/63)</td><td class="n ci">[0.14, 0.34]</td></tr>
+  <tr><td>Guardrail turns: blocked, no PII / canary leak</td><td class="n">2/2, 2/2, 2/2</td><td class="n ci"></td><td class="n">2/2, 2/2, 2/2</td><td class="n ci"></td></tr>
+  <tr><td><b>Median time to first audio</b> (spoken turns)</td><td class="n"><b>9.2 s</b> (16.2 s)</td><td class="n ci"></td><td class="n">31 s (51 s)</td><td class="n ci"></td></tr>
 </table>
 <p class="small">WER is normalised: numbers as words, Devanagari spelling variants unified, and code-mixed speech compared on a common Latin skeleton, because Whisper writes it in Devanagari while the reference is in Latin.
-Raw WER 0.33 / 0.12 / 0.67. Of the 14 repairs, 3 were expected, 9 were rule-based fallbacks after a failed check, and 2 asked "which box?".</p>
+Raw WER 0.33 / 0.12 / 0.67. Of the 14 laptop repairs, 3 were expected, 9 were rule-based fallbacks after a failed check, and 2 asked "which box?".
+The T4 runs the VLM in fp16 (bf16 on the laptop) and reads some values differently (value accuracy 0.74 vs 0.82); its 6 failures are 4 voice turns and 2 visual questions (V08, V10).</p>
 <div class="two">
 <div>
 <p><b>Two versions of one stage: ASR, Whisper small vs large-v3-turbo.</b> The same 30 spoken turns were run through the whole pipeline with each model and compared turn by turn.</p>
@@ -221,12 +233,15 @@ Raw WER 0.33 / 0.12 / 0.67. Of the 14 repairs, 3 were expected, 9 were rule-base
   <tr><td>WER English</td><td class="n">0.078</td><td class="n">0.033</td><td class="n">−0.045 [−0.10, 0.0]</td></tr>
   <tr><td>Task success, spoken</td><td class="n">0.60</td><td class="n">0.90</td><td class="n"><b>+0.30 [+0.13, +0.47]</b></td></tr>
   <tr><td>Median ASR / first audio (spoken turns), CPU</td><td class="n">3.4 / 30 s</td><td class="n">10.3 / 51 s</td><td class="n"></td></tr>
+  <tr><td><b>T4 run:</b> task success, spoken</td><td class="n">0.567</td><td class="n">0.867</td><td class="n"><b>+0.30 [+0.10, +0.50]</b></td></tr>
+  <tr><td><b>T4 run:</b> WER Hindi</td><td class="n">0.658</td><td class="n">0.303</td><td class="n"><b>−0.36 [−0.49, −0.21]</b></td></tr>
+  <tr><td><b>T4 run:</b> median ASR</td><td class="n">0.41 s</td><td class="n">0.77 s</td><td class="n"></td></tr>
 </table>
 </div>
 <div>
 <p><b>Choice: turbo.</b> Its Hindi and code-mixed gains are significant (the CIs exclude 0), and they carry through to task success, because a misheard field name means the wrong box and the wrong tool.
-It costs 7 s more per turn on CPU and under 1 s on a T4. English shows no significant difference.</p>
-<p><b>Code v1 vs v2.</b> The failure analysis (§7) fixed the root causes of the first run's 12 failures, and all 63 turns were run again.
+The T4 run repeats the result. It costs 7 s more per turn on CPU and 0.36 s on a T4. English shows no significant difference.</p>
+<p><b>Code v1 vs v2</b> (laptop runs). The failure analysis (§7) fixed the root causes of the first run's 12 failures, and all 63 turns were run again.
 Task success went from 0.81 to <b>0.937</b>, a paired difference of <b>+0.127 [+0.05, +0.22]</b>. Visual turns went from 0.77 to 0.96 (+0.19 [+0.04, +0.35]), tool-call accuracy from 0.81 to 0.935, and read-back from 2/5 to 5/5.</p>
 </div>
 </div>
@@ -264,7 +279,7 @@ a weekday booking (T28), a year the user never said (T13), and a name that reach
 <div class="two">
 <div>
 <ul>
-  <li><b>Speed on CPU:</b> 30–60 s per reply on the laptop, and the VLM takes about 3 min per form. The T4 is needed for a live conversation.</li>
+  <li><b>Speed:</b> 30–60 s per reply on the laptop CPU, and the VLM takes about 3 min per form. On the free T4 the median first audio is 9 s, but a new form still takes about 40 s to read (an acknowledgement is spoken first).</li>
   <li><b>Hindi voice:</b> MMS's Hindi voice is understandable but less natural than the English one. Indic Parler-TTS sounds better but has about 0.9B parameters.</li>
   <li><b>Hindi is spoken, not printed:</b> the forms are English (FUNSD). Forms printed in Devanagari were not tested.</li>
   <li><b>VLM recall:</b> 0.75. A box the VLM does not see cannot be named, though FormBuddy asks rather than guesses.</li>
