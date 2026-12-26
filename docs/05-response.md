@@ -50,8 +50,11 @@ Rule: **speak the gist, show the details.** Every turn produces a short spoken r
 [`app/ui.py`](../app/ui.py) uses Gradio 6.
 
 ```
-python app/ui.py           → http://127.0.0.1:7860         (Colab: python app/ui.py --share)
+python app/ui.py           → http://127.0.0.1:7860         (Colab: notebook section 6)
 ```
+
+- **On Colab**, section 6 of the notebook opens the UI through Colab's own link (`google.colab.kernel.proxyPort`). It tells Gradio that address in `GRADIO_ROOT_PATH`: without it the page loads, but the form image and the spoken reply do not. The `--share` (gradio.live) link was dropped because it did not come up on Colab in our test.
+- **Fast mode** (a FUNSD form is read from its answer key instead of the VLM) is ticked by default only when there is no GPU, because the VLM takes 3–5 min per form on a CPU. On the T4 it is off, so every photo goes through the real VLM.
 
 **How to use it:**
 1. Upload the form photo and hear the acknowledgement.

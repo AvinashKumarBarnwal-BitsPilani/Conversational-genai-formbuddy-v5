@@ -376,17 +376,36 @@ code(r"""
 !python scripts/bias_probe.py | head -30
 """)
 
-md("## 6 · Optional: the Gradio UI\nRuns in the background and prints a public link (upload a form, tap a box on the right-hand image, speak or type).")
+md(r"""
+## 6 · Optional: the Gradio UI
+Upload a form, tap a box on the right-hand image, speak or type. **Only section 1 has to run first** (1.1 → 1.6; 1.7 is not needed):
+sections 2–5 can be skipped. The UI loads its own models on the first upload (about 1 min). On the T4 the "Fast mode" box is
+unticked, so every photo goes through the real VLM: about 40 s for each new form, then answers in seconds.
+
+Set `RUN_UI = True` and run the cell. It prints a link served by Colab itself: open it **in the same browser, signed in to Colab**
+(it works only for you, and only while this runtime is connected). Allow the microphone when the browser asks.
+Gradio is told this link (`GRADIO_ROOT_PATH`); without it the page opens but the form image and the spoken reply do not load.
+Re-running the cell restarts the UI (a fresh conversation, models load again).
+""")
 code(r"""
 RUN_UI = False
 if RUN_UI:
-    import subprocess, re, time
-    ui = subprocess.Popen(["python", "app/ui.py", "--share"], stdout=open("/content/ui.log", "w"), stderr=subprocess.STDOUT)
+    import os, subprocess, time
+    from google.colab.output import eval_js
+    if "ui" in globals() and ui.poll() is None:   # re-run: stop the previous UI first (it holds port 7860)
+        ui.terminate(); ui.wait()
+    url = eval_js("google.colab.kernel.proxyPort(7860)")   # Colab's own https link to port 7860 of this runtime
+    env = dict(os.environ, GRADIO_ROOT_PATH=url.rstrip("/"))   # so Gradio builds image/audio links with that address
+    ui = subprocess.Popen(["python", "app/ui.py"], cwd="/content/formbuddy", env=env,
+                          stdout=open("/content/ui.log", "w"), stderr=subprocess.STDOUT)
     for _ in range(90):
         time.sleep(2)
-        m = re.search(r"https://\S+\.gradio\.live", open("/content/ui.log").read())
-        if m:
-            print("FormBuddy UI:", m.group(0)); break
+        if "Running on" in open("/content/ui.log").read() or ui.poll() is not None:
+            break
+    if ui.poll() is None:
+        print("FormBuddy UI:", url)
+    else:
+        print("The UI stopped; its log:"); print(open("/content/ui.log").read()[-3000:])
 """)
 
 nb = {"cells": cells, "metadata": {"accelerator": "GPU", "colab": {"gpuType": "T4", "provenance": []},
