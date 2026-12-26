@@ -219,7 +219,7 @@ python scripts/scrub_eval_logs.py eval/trace_log_main.jsonl eval/trace_log_asr_s
 ```
 The notebook (section 5) runs the same commands on a Colab T4 with `--tag colab`.
 
-**Real or synthetic voice:** the real recordings are personal data, so they are only in the submission ZIP (`audio_raw.zip`). Without them, synthetic clips are used.
+**Real or synthetic voice:** the real recordings are personal data, so they are shared only through the link in the submission ZIP (`audio_raw_link.txt` → `audio_raw.zip` on Google Drive). Without them, synthetic clips are used.
 
 ## 8 · Privacy of the published logs
 The traces are redacted when they are written (PII #3: vault + regex + NER). Before publishing, every name, phone, fax, email and address value of the 13 test-set forms (75 values, taken from the FUNSD ground truth) was searched for in the logs.

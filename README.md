@@ -75,7 +75,7 @@ Details, the v1 → v2 comparison and the three failure cases are in [docs/07-ev
 The notebook in the repo (and in the ZIP) is already executed with every output saved, so it can be read without running it. To run it again:
 
 1. Open the notebook with the Colab link above. Choose **Runtime → Change runtime type → T4 GPU**.
-2. Optional: to use the real voice recordings instead of synthetic clips, take `audio_raw.zip` out of the submission ZIP and drop it into the Colab **Files** panel (`/content/audio_raw.zip`). Cell 1.7 picks it up and prints how many real and synthetic clips are in use. It is not in the public repo, because the recordings are personal data.
+2. Optional: to use the real voice recordings instead of synthetic clips, download `audio_raw.zip` from the Google Drive link in the submission ZIP (`audio_raw_link.txt`; the file is kept out of the ZIP for its 10 MB limit) and drop it into the Colab **Files** panel (`/content/audio_raw.zip`). Cell 1.7 picks it up and prints how many real and synthetic clips are in use. It is not in the public repo, because the recordings are personal data.
 3. Click **Runtime → Run all**. Cell 1.3 restarts the runtime once, if Colab had an old numpy loaded. Then click cell 1.4 and choose **Runtime → Run cell and below**. On a fresh runtime 1.3 also prints a red pip "dependency conflicts" list; it is expected (see the note in 1.3), and running 1.3 once more clears it. The full run takes about 1.5 h on a T4.
 
 The notebook installs the pinned packages, starts Ollama with Qwen2.5-7B, downloads FUNSD from its official site and the models at their pinned revisions, and then runs:
@@ -139,7 +139,7 @@ tests/          pytest unit tests
 
 **Other data:**
 - **Tool data:** the mock tool data (field rules, helpdesk slots) was written for this project and contains no real people.
-- **Voice recordings:** the 30 recordings are the author's own, made with consent. They are only in the submission ZIP (`audio_raw.zip`), never in this repo.
+- **Voice recordings:** the 30 recordings are the author's own, made with consent. They are shared only through the link in the submission ZIP (`audio_raw_link.txt`, `audio_raw.zip` on Google Drive), never in this repo.
 - **Logs:** the published trace logs were redacted when they were written and scrubbed again before publishing. Every name, phone, fax, email and address value of the test forms was searched for, and none remains.
 
 **Model licences:** see the table above. The VLM (Qwen Research Licence) and MMS-TTS (CC-BY-NC-4.0) are for non-commercial use, which fits this educational project.
