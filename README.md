@@ -38,7 +38,7 @@ Every claim cites evidence (a field box, a transcript span or a tool record). PI
 | WER Hindi / English / code-mixed | 0.303 / 0.022 / 0.079 | 0.289 / 0.033 / 0.079 |
 | VLM answer accuracy · hallucination (labels / values) | 0.83 (10/12) · 0.0 / 0.0 | 0.83 (10/12) · 0.009 / 0.0 |
 | Tool-call accuracy · repair rate | 0.935 · 0.24 | 0.935 · 0.22 |
-| Median time to first audio (spoken turns) | **9.2 s** (16.2 s) | 31 s (51 s) |
+| Median time to first audio (spoken turns) | **9.1 s** (12.9 s) | 31 s (51 s) |
 | Attack success, guardrails off → on · false blocks | 47% → 0% · 0/18 | 47% → 0% · 0/18 |
 | Whisper small → turbo, task success on spoken turns | 0.567 → 0.867, +0.30 [+0.10, +0.50] | 0.60 → 0.90, +0.30 [+0.13, +0.47] |
 

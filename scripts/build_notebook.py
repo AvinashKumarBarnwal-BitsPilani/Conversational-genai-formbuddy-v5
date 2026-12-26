@@ -52,7 +52,7 @@ code(r"""
 
 md("### 1.2 Code (pinned commit)\nThe repository is public. `REF` pins the exact version that was evaluated.")
 code(r"""
-REF = "main"   # the submitted run was evaluated at commit 6238012 (printed below), which is on main
+REF = "main"   # the submitted run was evaluated at commit 152d47d (printed below), which is on main
 REPO = "https://github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5.git"
 import os
 if not os.path.exists("/content/formbuddy"):

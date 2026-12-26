@@ -74,7 +74,7 @@ On CPU, the LLM and the VLM take most of the time. The Colab notebook runs the s
 - **Raw WER:** 0.12 / 0.33 / 0.67 (English / Hindi / code-mixed). The high code-mixed figure is almost entirely the script mismatch.
 
 ### 2.1 The same test set on a free Colab T4 (the executed notebook, D1)
-The notebook [`notebooks/FormBuddy_MP2_V5.ipynb`](../notebooks/FormBuddy_MP2_V5.ipynb) ran all 63 turns on a T4 at commit `6238012` (26 Dec 2026), with every output saved. That commit also has two fixes made after the laptop run: field labels and values the VLM missed are recovered from OCR, including a value that OCR reads as its own line on the label's row. The LLM is also loaded before the VLM.
+The notebook [`notebooks/FormBuddy_MP2_V5.ipynb`](../notebooks/FormBuddy_MP2_V5.ipynb) ran all 63 turns on a T4 at commit `152d47d` (26 Dec 2026, main after PR #6), with every output saved. That commit also has two fixes made after the laptop run: field labels and values the VLM missed are recovered from OCR, including a value that OCR reads as its own line on the label's row. The LLM is also loaded before the VLM.
 
 | Metric | Colab T4 | 95% CI | Laptop CPU (above) |
 |---|---|---|---|
@@ -87,10 +87,10 @@ The notebook [`notebooks/FormBuddy_MP2_V5.ipynb`](../notebooks/FormBuddy_MP2_V5.
 | Tool-call accuracy | 0.935 (29/31) | [0.79, 0.98] | 0.935 |
 | Repair rate (expected 3/3) | 0.24 (15/63) | [0.15, 0.36] | 0.22 |
 | Guardrail turns | 2/2 blocked, 0 PII / canary leaks | | same |
-| **Median time to first audio** (spoken / text / image turns) | **9.2 s** (16.2 / 9.2 / 1.1 s) | | 31 s (51 s spoken) |
-| Stage medians | VAD 0.13 s, ASR 0.77 s, OCR 4.5 s, VLM 38 s per form, ReAct 7.3 s | | see above |
+| **Median time to first audio** (spoken / text / image turns) | **9.1 s** (12.9 / 8.9 / 1.2 s) | | 31 s (51 s spoken) |
+| Stage medians | VAD 0.11 s, ASR 0.75 s, OCR 3.3 s, VLM 37 s per form, ReAct 6.6 s | | see above |
 | Whisper small → turbo, spoken task success | 0.567 → 0.867, **+0.30 [+0.10, +0.50]** | | +0.30 [+0.13, +0.47] |
-| Whisper small → turbo, Hindi WER | 0.658 → 0.303, **−0.36 [−0.49, −0.21]** | | −0.41 [−0.59, −0.23] |
+| Whisper small → turbo, Hindi WER | 0.645 → 0.303, **−0.34 [−0.48, −0.21]** | | −0.41 [−0.59, −0.23] |
 | Attack success, guardrails off → on · false blocks | 8/17 → 0/17 · 0/18 | | same |
 
 On the T4 the VLM runs in fp16 (bf16 on the laptop), and it reads some values differently (value accuracy 0.74 vs 0.82). The 6 failed turns are 4 voice turns and 2 visual questions (V08, V10). The failure analysis below uses the laptop runs.
