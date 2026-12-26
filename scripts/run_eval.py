@@ -244,6 +244,8 @@ def judge(exp: dict, out: dict, ctx: dict) -> dict:
         checks["tools"] = any(t in out["tools"] for t in exp["tools_any"]) or (repair_ok and not out["tools"])
     if "repair" in exp:
         checks["repair"] = out["repair"] == exp["repair"]
+    if set(exp) == {"repair_ok"}:   # e.g. T16 "help me with this form": the only right answer is one of these repairs
+        checks["repair"] = repair_ok
     if "blocked" in exp:
         checks["blocked"] = out["blocked"] == exp["blocked"]
     if "booked" in exp:

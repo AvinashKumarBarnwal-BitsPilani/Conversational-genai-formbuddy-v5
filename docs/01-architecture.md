@@ -65,7 +65,7 @@ The **LLM** is the only component that calls tools. Each call goes through the R
   - Grounding needs explicit bboxes the LLM can cite.
   - Keeping the VLM separate from the tool-calling LLM lets each be the best at its job within the T4 budget.
 - **Output: cascaded** (LLM text → normaliser → TTS).
-- *Measured:* median stage times on the T4 are VAD 0.13 s, ASR 0.77 s, OCR 4.5 s, VLM 38 s (once per form, then cached) and ReAct 7.3 s. On the CPU they are ASR 10.3 s, VLM 182 s and ReAct 33 s. The LLM and the VLM take most of the time.
+- *Measured:* median stage times on the T4 are VAD 0.11 s, ASR 0.75 s, OCR 3.3 s, VLM 37 s (once per form, then cached) and ReAct 6.6 s. On the CPU they are ASR 10.3 s, VLM 182 s and ReAct 33 s. The LLM and the VLM take most of the time.
 
 ### D2. Language handling
 - **Approach:** multilingual models end to end, with no translation step.
@@ -117,7 +117,7 @@ The **LLM** is the only component that calls tools. Each call goes through the R
   - perception stages run in parallel
   - Whisper turbo instead of large-v3
   - the spoken reply is capped at 2 sentences
-- *Measured:* median time to first audio is **9.2 s on the T4** (16.2 s on spoken turns, 1.1 s on image turns, the acknowledgement). On the CPU it is 31 s (51 s on spoken turns).
+- *Measured:* median time to first audio is **9.1 s on the T4** (12.9 s on spoken turns, 1.2 s on image turns, the acknowledgement). On the CPU it is 31 s (51 s on spoken turns).
 
 ## 5. Changes log (diagram vs built system)
 | Date | Change | Reason |

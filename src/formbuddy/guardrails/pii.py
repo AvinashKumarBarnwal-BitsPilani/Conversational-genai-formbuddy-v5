@@ -38,6 +38,8 @@ NAME_CONTEXT = [
 PLACEHOLDER = re.compile(r"<?\b(NAME|PHONE|EMAIL|AADHAAR|PAN|CARD|ADDRESS)_(\d+)\b>?")  # the LLM sometimes drops the < >
 NOT_NAMES = {"aadhaar", "aadhar", "pan", "date", "fax", "phone", "note", "sender", "form", "box", "helpdesk", "pin", "signature",
              "number", "to", "from", "subject", "re", "cc", "dear", "sir", "madam"}  # words NER mislabels as PERSON
+# evidence ids (VAL-11d717, RULE-date, 1-F4, Q2 ...): NER sometimes tags one as a PERSON, which would show it as "V."
+EVIDENCE_ID = re.compile(r"\b(?:VAL|RULE|SLOTS|HD|CMP)-[\w-]+|\b\d+-F\d+\b|\bQ\d+\b")
 
 
 def _luhn(digits: str) -> bool:
@@ -179,7 +181,8 @@ class Redactor:
                     out = out.replace(name, self.vault.put("NAME", name))
         if self.use_ner and _nlp() is not None and re.search(r"[A-Za-z]", out):
             for ent in _nlp()(out).ents:
-                if (ent.label_ == "PERSON" and not PLACEHOLDER.search(ent.text) and len(ent.text) > 2 and ent.text.upper() != ent.text
+                if (ent.label_ == "PERSON" and not PLACEHOLDER.search(ent.text) and not EVIDENCE_ID.search(ent.text)
+                        and len(ent.text) > 2 and ent.text.upper() != ent.text
                         and not any(w.lower().strip(".:") in NOT_NAMES for w in ent.text.split())):
                     out = out.replace(ent.text, self.vault.put("NAME", ent.text))
         return out

@@ -156,6 +156,15 @@ def test_ner_does_not_take_id_words_for_names_and_bare_placeholders_are_masked()
     assert r.vault.unmask_for_user("Saved AADHAAR_1 for you") == "Saved ***-0123 for you"
 
 
+def test_evidence_ids_are_never_taken_for_names():
+    """spaCy tags '| VAL-11d717' in a details-table row as a PERSON (seen on Colab: the id showed as 'V.'); ids stay as they are."""
+    r = Redactor()
+    row = "| VAL-11d717 | 25/13/2026 | ❌ invalid | the month cannot be 13 |"
+    assert r.redact(row) == row
+    out = r.redact("Call Ravi Kumaar about VAL-11d717 [1-F4]")
+    assert "Ravi" not in out and "VAL-11d717" in out and "[1-F4]" in out
+
+
 def test_invented_pii_is_detected_and_not_kept():
     """A name/number in an LLM answer that the vault does not hold is reported as invented."""
     r = Redactor()
