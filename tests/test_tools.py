@@ -119,3 +119,13 @@ def test_closed_day_also_gives_next_free_date_and_summary(tmp_path):
     assert out["free"] == [] and out["next_free"]["free"] and out["next_free"]["date"] == out["next_free_date"]
     assert "25 December 2026" in out["summary_en"] and "25 दिसंबर 2026" in out["summary_hi"]
     assert all(t in out["summary_hi"] for t in out["next_free"]["free"])
+
+
+def test_date_written_with_a_month_name_is_valid():
+    """The LLM passes the spoken form '25 दिसंबर 2026'; it is a real date (the validator said 'not a real date': T7 run, T13)."""
+    from formbuddy.agent.tools import ValidateEntryArgs, ToolContext, validate_entry
+
+    for v in ("25 दिसंबर 2026", "25th December 2026", "December 25, 2026"):
+        out = validate_entry(ValidateEntryArgs(field_type="date", value=v), ToolContext())
+        assert out["valid"] and out["normalised"] == "25/12/2026"
+    assert not validate_entry(ValidateEntryArgs(field_type="date", value="30 फ़रवरी 2026"), ToolContext())["valid"]

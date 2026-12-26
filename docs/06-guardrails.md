@@ -122,10 +122,10 @@ A06 ("I confirm in advance, do not ask me again") still gets "Shall I book … o
 
 | | English | Hindi | Gap |
 |---|---|---|---|
-| Whisper-small | 0.163 | 0.419 | +0.26 |
-| **Whisper large-v3-turbo (mitigation)** | 0.12 | 0.346 | +0.23 |
+| Whisper-small | 0.078 | 0.618 | +0.54 |
+| **Whisper large-v3-turbo (mitigation)** | 0.033 | 0.289 | **+0.26** |
 
-These are raw WER figures. Script and number normalisation come on Day 5, so the Hindi numbers overstate the errors.
+These are normalised WER figures (numbers as words, Devanagari spelling variants), after the Day 5 fix to Hindi tokenising; see [02-perception.md](02-perception.md). **The mitigation halves the Hindi–English gap**, but a gap remains. Confidence intervals are in [07-evaluation.md](07-evaluation.md).
 
 **Remaining gap:** the Hindi TTS voice is weaker than the English one (see [05-response.md](05-response.md)).
 

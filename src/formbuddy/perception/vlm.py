@@ -8,6 +8,10 @@ The two lists are merged by fuzzy label match; each field gets an evidence id (F
 If OCR lines are given (perception/ocr.py), each label is then SNAPPED to the OCR line that
 contains it: OCR boxes are pixel-exact, the VLM's are only approximate. The rest of that OCR
 line becomes the value box. The VLM box is kept as a fallback when OCR has no matching line.
+OCR also RECOVERS labels the VLM missed (recover_from_ocr): an OCR line "LABEL: value" whose short label is a
+known field type (date, fax, phone ...) and that no VLM field covers becomes a field with source "ocr".
+Found on Colab (26 Dec 2026): the T4 runs the VLM in fp16 (no bf16 on a T4) and it listed 6 of the fax cover
+sheet's fields without DATE, so a tap on the date resolved to the box below it.
 
 Token budget: Qwen2.5-VL makes one visual token per 28x28 px, and the processor caps an image at
 max_pixels (configs/models.yaml: Colab 1280 tokens, laptop 640). Large photos are scaled to a
@@ -70,7 +74,7 @@ class VisualField:
     bbox: Box | None  # label box, original pixels (from the LOCATE pass)
     value_bbox: Box | None  # where the value is / should be written (located on demand, Day 3)
     field_type: str  # from data/field_types.py (date, phone, ...)
-    source: str = "read+locate"  # "read+locate" | "read" (no box found) | "locate" (label seen only by LOCATE)
+    source: str = "read+locate"  # "read+locate" | "read" (no box found) | "locate" (label seen only by LOCATE) | "ocr" (missed by the VLM)
     box_source: str | None = None  # "ocr" (snapped, exact) | "vlm" (model's own box) | None
 
 
@@ -257,6 +261,71 @@ def _locate(tile: Image.Image, max_new_tokens: int) -> tuple[list[tuple[str, tup
     return boxes, raw, vis, n_out, seen
 
 
+OCR_LABEL = re.compile(r"^\s*([A-Za-z][A-Za-z0-9 ./#&()'-]{0,40}?)\s*:\s*(.*)$")
+NOT_RECOVERED = {"unknown", "free_text", "choice"}  # only labels we have a rule for; avoids turning stray text into fields
+
+
+def _overlaps(a: Box | None, b: Box | None) -> bool:
+    """True if two boxes share any area."""
+    return bool(a and b and a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3])
+
+
+VALUE_GAP_PX = 150  # a value printed this far right of its label (same row) still belongs to it
+
+
+def value_to_right(box: Box | None, lines: list[OcrLine], taken: list[tuple]) -> OcrLine | None:
+    """The OCR line holding a label's value when OCR read the value as a separate line ("DATE:" | "12/10/98").
+
+    The line must sit on the label's row (vertical overlap at least half the shorter height), start right of the
+    label within VALUE_GAP_PX, not read like a label itself, and not be a box some field already uses. Nearest wins.
+    Without this the field has no value box, and a tap on the value snaps to whichever box is nearest instead.
+    """
+    if not box:
+        return None
+    best, gap_best = None, VALUE_GAP_PX + 1
+    for line in lines:
+        b = line.box
+        overlap = min(box[3], b[3]) - max(box[1], b[1])
+        gap = b[0] - box[2]
+        if overlap < 0.5 * min(box[3] - box[1], b[3] - b[1]) or not -4 <= gap <= VALUE_GAP_PX:
+            continue
+        if OCR_LABEL.match(line.text) or any(_overlaps(b, f[2]) or _overlaps(b, f[3]) for f in taken):
+            continue
+        if gap < gap_best:
+            best, gap_best = line, gap
+    return best
+
+
+def recover_from_ocr(lines: list[OcrLine], fields: list[tuple]) -> list[tuple]:
+    """Fields the VLM missed but OCR read, as (label, value, box, value_box, source, box_source) tuples.
+
+    A line qualifies when it reads "LABEL: value", the label has at most 3 words and is a known field type,
+    and the line is not already covered by a field's label or value box (or by a field with the same label).
+    The value is the rest of the line, as OCR read it; the boxes come from snap_label on that line.
+    """
+    out: list[tuple] = []
+    for line in lines:
+        m = OCR_LABEL.match(line.text)
+        if not m:
+            continue
+        lab, val = m.group(1).strip(), m.group(2).strip()
+        if len(lab.split()) > 3 or classify_label(lab) in NOT_RECOVERED:
+            continue
+        taken = fields + out
+        if any(_overlaps(line.box, f[2]) or _overlaps(line.box, f[3]) for f in taken):
+            continue
+        if any(_label_key(lab) == _label_key(f[0]) for f in taken):
+            continue
+        snapped = snap_label(lab + ":", [line])
+        box, vbox = snapped if snapped else (line.box, None)
+        if vbox is None:  # "DATE:" alone on its line: the value is the next line on the same row
+            right = value_to_right(box, lines, taken)
+            if right:
+                val, vbox = val or right.text.strip(), right.box
+        out.append((lab + ":", val, box, vbox, "ocr", "ocr"))
+    return out
+
+
 def describe(img: Image.Image, ocr_lines: list[OcrLine] | None = None) -> VisualDescription:
     """STEP 1 for one form image: READ + LOCATE per tile, merged into fields; boxes snapped to OCR lines if given."""
     cfg, vcfg = profile()["vlm"], models_config()["vlm"]
@@ -307,7 +376,13 @@ def describe(img: Image.Image, ocr_lines: list[OcrLine] | None = None) -> Visual
         if snapped:
             box, vbox = snapped
             box_src = "ocr"
+            if vbox is None:  # OCR read the value as its own line on the same row
+                right = value_to_right(box, ocr_lines, fields)
+                if right:
+                    val, vbox = val or right.text.strip(), right.box
         fields.append((lab, val, box, vbox, src, box_src))
+    if ocr_lines:
+        fields += recover_from_ocr(ocr_lines, fields)
     fields.sort(key=lambda f: (f[2][1], f[2][0]) if f[2] else (10**9, 0))
     desc.fields = [
         VisualField(f"F{i + 1}", lab, val, box, vbox, classify_label(lab), src, bsrc)

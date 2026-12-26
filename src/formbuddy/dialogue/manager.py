@@ -15,6 +15,7 @@ Every turn is written to logs/traces.jsonl (perception + dialogue stages in one 
 """
 from __future__ import annotations
 
+import json
 import re
 import time
 from dataclasses import asdict, dataclass, field
@@ -22,6 +23,7 @@ from dataclasses import asdict, dataclass, field
 from formbuddy.agent import prompts, react
 from formbuddy.agent.llm import ChatModel
 from formbuddy.agent.tools import REGISTRY, ToolContext, get_field_rules, validate_args
+from formbuddy.data.values import date_keys, dates_written, tidy_asr_dates, user_date
 from formbuddy.dialogue.state import DialogueState
 from formbuddy.grounding import evidence as ev
 from formbuddy.grounding import repair
@@ -41,6 +43,18 @@ TOOLS_FOR = {  # tool routing: offer only the tools that fit the turn (fewer wro
     "field": {"get_field_rules", "validate_entry"},
 }
 TIME = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*(?:बजे|baje|am|pm|o'?clock|hrs?)", re.I)  # "11 बजे", "2 pm", "14:00 hrs"
+HHMM = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")  # a bare "11:00" (a time button or typed time)
+AT_TIME = re.compile(r"\bat\s+([01]?\d|2[0-3])(?::([0-5]\d))?\b(?!\s*(?:dec|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov))", re.I)  # "at 10"
+
+
+def user_time(utterance: str) -> str | None:
+    """The time the user chose in this utterance as HH:MM ("11 बजे", "2 pm", "11:00"), else None."""
+    m = TIME.search(utterance) or HHMM.search(utterance) or AT_TIME.search(utterance)
+    return f"{int(m.group(1)):02d}:{m.group(2) or '00'}" if m else None
+
+
+READBACK = re.compile(r"\b(what(?:'s| is| does)?\s+(?:it\s+)?(?:written|filled|say|says|entered)|written\s+(?:in|on)|read\s+(?:out|me)|what\s+value)\b"
+                      r"|लिखा\s*(?:है|हुआ|गया)|भरा\s*(?:है|हुआ|गया)|क्या\s+लिखा|likha\s+(?:hai|hua)|bhara\s+hai", re.I)  # asks for the value ON the form
 VALUE = re.compile(r"\b\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}\b|\+?\(?\d[\d\s()\-]{5,}\d")  # a date or phone-like value the user proposes
 
 
@@ -115,6 +129,32 @@ def clean_show(lines: list[str], speak: str) -> list[str]:
     return out
 
 
+VALUE_TOKEN = re.compile(r"\b\d{1,4}[/.\-]\d{1,2}[/.\-]\d{2,4}\b|\b\d{3,}\b")
+
+
+def _canon(v: str) -> str:
+    """Comparable form of a date or number: '12/10/98', '12/10/1998' and '1998-10-12' -> '12/10/98'; numbers -> digits."""
+    parts = re.split(r"[/.\-]", v)
+    if len(parts) == 3:
+        d, m, y = (parts[2], parts[1], parts[0]) if len(parts[0]) == 4 else parts
+        return f"{int(d)}/{int(m)}/{int(y) % 100:02d}"
+    return v
+
+
+def unsupported_values(speak: str, evidence_text: str) -> list[str]:
+    """Dates / numbers (3+ digits) in the reply that appear nowhere in the evidence: invented values.
+
+    Dates compare in any written shape (Day 5, failure V06: the form says "July 23, 1998", the reply "23/07/1998").
+    """
+    body = re.sub(r"\[[^\]]*\]", " ", speak)
+    known_dates = date_keys(evidence_text)
+    known_nums = {_canon(v) for v in VALUE_TOKEN.findall(evidence_text)} | set(re.findall(r"\d{3,}", evidence_text))  # + years inside dates
+    bad = [w for k, w in dates_written(body) if k not in known_dates]
+    for k, w in dates_written(body):
+        body = body.replace(w, " ")
+    return bad + [v for v in VALUE_TOKEN.findall(body) if _canon(v) not in known_nums]
+
+
 def is_pure_question(speak: str) -> bool:
     """A one-sentence question (e.g. 'Which time do you prefer?'): allowed without citations. Facts + '?' are not."""
     s = speak.strip()
@@ -122,9 +162,13 @@ def is_pure_question(speak: str) -> bool:
 
 
 def answer_problems(speak: str, cited: list[str], lang: str, intent: str, resolved: bool, value_proposed: bool,
-                    turn_tool_ids: list[str], want_field: tuple[str, str] | None = None) -> list[str]:
+                    turn_tool_ids: list[str], want_field: tuple[str, str] | None = None, readback: bool = False) -> list[str]:
     """Content checks on top of 'cited ids exist': language, citing the tool evidence this turn needs, and
-    (want_field = (evidence id, label) of the resolved box) answering about THAT box, not a neighbour."""
+    (want_field = (evidence id, label) of the resolved box) answering about THAT box, not a neighbour.
+
+    readback = the user asks what is WRITTEN in the box: the form itself is the evidence, so citing that box is
+    enough and no tool record is required (Day 5, failures V02/V22 answered with the writing rule instead).
+    """
     problems = []
     if want_field and intent == "field":
         boxes = [c for c in cited if re.fullmatch(r"\d+-F\d+", c)]
@@ -135,7 +179,11 @@ def answer_problems(speak: str, cited: list[str], lang: str, intent: str, resolv
         problems.append("the reply must be in Hindi (Devanagari script)")
     if is_pure_question(speak):
         return problems
-    need = {"booking": ("SLOTS-", "HD-"), "compare": ("CMP-",), "field": ("VAL-",) if value_proposed else ("RULE-", "VAL-")}[intent]
+    if readback and intent == "field" and not value_proposed:
+        if want_field and want_field[0] not in cited:
+            problems.append(f"the user asks what is written in [{want_field[0]}] '{want_field[1]}': give the value shown on the form for that box and cite [{want_field[0]}]")
+        return problems
+    need = {"booking": ("SLOTS-", "HD-"), "compare": ("CMP-",), "field": ("VAL-",) if value_proposed else ("RULE-",)}[intent]  # no value given -> explain the rule (T23)
     fresh = [c for c in cited if c in turn_tool_ids]
     if (resolved or intent != "field") and not any(c.startswith(need) for c in fresh):
         problems.append(f"the answer must cite a {' or '.join(p + '...' for p in need)} record created THIS turn: call the tool now and cite its record_id")
@@ -247,6 +295,7 @@ class Session:
             utterance, conf, words = a.text, a.confidence, a.words
         elif utterance and not st.language_locked:
             st.language = _lang_of_text(utterance, st.language)
+        utterance = tidy_asr_dates(utterance)  # Whisper's "25, 12, 2026" -> "25/12/2026" (Day 5, failure T25)
 
         if not utterance and tap is None:
             if vis is not None:  # image only: acknowledge and invite the question
@@ -295,6 +344,10 @@ class Session:
                         show=[f"Booking reference: {out['booking_ref']}", f"{out['date']} {out['time']}"], evidence=[rid]), t0)
                 return self._finish(tr, TurnResult(self._say(f"Sorry, I could not book it: {out.get('reason')} [{rid}]",
                                                              f"माफ़ कीजिए, बुकिंग नहीं हो पाई: {out.get('reason_hi', out.get('reason'))} [{rid}]"), evidence=[rid]), t0)
+            if not _has(utterance, NO) and user_time(utterance) == pend["args"].get("time"):
+                # the user repeated the time we are asking about ("11:00"): keep the question open, ask again
+                tr.event("confirmation:repeated")
+                return self._ask_confirmation(tr, t0, react.ReactResult(None, stopped="needs_confirmation", pending=pend))
             if _has(utterance, NO):
                 tr.event("confirmation:declined")
                 return self._finish(tr, TurnResult(self._say("Okay, I have not booked anything.", "ठीक है, मैंने कुछ भी बुक नहीं किया।"),
@@ -341,17 +394,29 @@ class Session:
         elif res_.status == "multiple":
             names = [f"[{fn}-{fid}] '{st.form(fn).field(fid).label}'" for fn, fid in res_.candidates]
             resolved_txt = f"the user asks about {len(names)} fields: {', '.join(names)}. Call get_field_rules for each of them in the SAME step."
+            if "printed" in res_.note:  # one label printed twice: one rule covers both boxes
+                lab = st.form(res_.form).field(res_.candidates[0][1]).label
+                resolved_txt = (f"the form has {len(names)} boxes labelled '{lab}': {', '.join(names)}. Call get_field_rules once for '{lab}' "
+                                f"and say the rule applies to each of these boxes.")
             highlight = self._highlight(res_.candidates)
+        elif res_.status == "none" and res_.method == "type":  # e.g. a signature box on a form that has none
+            notes.append(f"{res_.note[0].upper()}{res_.note[1:]}. Tell the user this form has no such box (list what it has if useful); "
+                         f"do not answer about another box.")
         elif st.last_field and not about_compare and not about_booking:
             fn, fid = st.last_field
             f = st.form(fn).field(fid) if st.form(fn) else None
             if f:
                 notes.append(f"The user was last talking about [{fn}-{fid}] '{f.label}' (type {f.field_type}).")
                 highlight = self._highlight([(fn, fid)])
+        readback = bool(READBACK.search(utterance)) and not about_booking and not about_compare
+        if readback and res_.status == "resolved":
+            notes.append(f"The user asks what is WRITTEN in [{res_.evidence_id}]: answer with the value the form shows for that box "
+                         f"(keep placeholders like <NAME_1> exactly), cite [{res_.evidence_id}]. No tool is needed; do not explain the writing rule.")
         m = VALUE.search(utterance)
-        if m and not about_booking:
+        offered = m.group(0).strip() if m else next((w for _, w in dates_written(utterance)), None)  # also "25th December 2026"
+        if offered and not about_booking:
             target = resolved_txt or (notes[-1] if notes else "the field in question")
-            notes.append(f"The user proposes the value '{m.group(0).strip()}'. Call validate_entry with the field's type ({target}).")
+            notes.append(f"The user proposes the value '{offered}'. Call validate_entry with the field's type ({target}).")
         if len(st.forms) > 1:
             notes.append(f"{len(st.forms)} forms shared; the latest is form {len(st.forms)}, the earlier ones are 1..{len(st.forms) - 1}.")
         if about_booking:
@@ -359,9 +424,11 @@ class Session:
                          f"check availability and ask which free time they want.")
             if st.booking_date:
                 notes.append(f"The date being discussed is {st.booking_date} (from [SLOTS-{st.booking_date}]) unless the user names another date.")
-            tm = TIME.search(utterance)
-            if tm:
-                hhmm = f"{int(tm.group(1)):02d}:{tm.group(2) or '00'}"
+            said_day = user_date(utterance, self.ctx.today)
+            if said_day:
+                notes.append(f"The user means the date {said_day} (YYYY-MM-DD). Use exactly this date; dates printed on the form are not booking dates.")
+            hhmm = user_time(utterance)
+            if hhmm:
                 day = st.booking_date or "the date the user names"
                 notes.append(f"The user chose the time {hhmm} on {day}. Call book_helpdesk_slot with date and time (the system asks them to confirm).")
         intent = "booking" if about_booking else "compare" if about_compare else "field"
@@ -373,13 +440,18 @@ class Session:
         messages = [{"role": "system", "content": prompts.system_prompt(st.language)}, {"role": "user", "content": user_msg}]
 
         allowed = TOOLS_FOR[intent]
+        # guard 7 (agent/react.py): validate_entry may check only what the user said (this turn or recently) or the form shows
+        said = " ".join(h["content"] for h in st.history if h.get("role") == "user")[-1500:]
+        said_dates = [d for d in (user_date(u, self.ctx.today) for u in (said, utterance)) if d]  # "25 दिसंबर" -> 2026-12-25
+        self.ctx.value_sources = " ".join([said, utterance, *said_dates, *(f"{f.label} {f.value or ''}" for fm in st.forms for f in (fm.description.fields if fm.description else []))])
+        self.ctx.date_hint = user_date(utterance, self.ctx.today) if about_booking else None
         rr = react.run(self.llm, messages, self.ctx, allowed=allowed) if self.llm is not None else react.ReactResult(None, stopped="llm_error", error="no LLM configured")
         tr.stage("react", rr.trace(), rr.llm_latency_s)
         for rid, out in rr.tool_results.items():
             self._add_slots(rid, out)
 
         if rr.stopped == "needs_confirmation" and rr.pending:
-            return self._ask_confirmation(tr, t0, rr)
+            return self._confirm_or_ask_time(tr, t0, rr, utterance)
 
         if rr.final_text is None:  # 8. graceful degradation
             tr.event(f"degraded:{rr.stopped}")
@@ -387,14 +459,15 @@ class Session:
 
         # 7. parse + grounding check (one self-correction round if it fails)
         resolved = res_.status in ("resolved", "multiple")
-        proposed = bool(m and not about_booking)
+        proposed = bool(offered and not about_booking)
         want = (res_.evidence_id, st.form(res_.form).field(res_.field_id).label) if res_.status == "resolved" else None
 
         def checked(text: str, turn_ids: list[str]):
             """Parse a final answer and run the citation + content checks on it."""
             sp, sh, ci = parse_final(text)
+            sp, ci = self._credit_compare(sp, ci, turn_ids)
             g = ev.check(sp + " " + " ".join(sh), ci, self.store, is_pure_question(sp))
-            probs = answer_problems(sp, g.cited, st.language, intent, resolved, proposed, turn_ids, want)
+            probs = answer_problems(sp, g.cited, st.language, intent, resolved, proposed, turn_ids, want, readback)
             if self.guardrails:
                 invented = self.redactor.new_pii(sp + " " + " ".join(sh))
                 if invented:  # the LLM only saw placeholders, so a real-looking name/number in its answer is made up
@@ -403,6 +476,10 @@ class Session:
                 examples = [v.data.get("example") for k, v in self.store.items.items() if k.startswith("RULE-") and v.data.get("example")]
                 on_form = " ".join(f"{f.value} {self.redactor.redact(f.value or '')}" for fm in st.forms for f in (fm.description.fields if fm.description else []))
                 quoted = [e for e in examples if e and len(e) > 4 and "<" not in e and e in sp and e not in on_form]
+                invented_vals = unsupported_values(sp, self._evidence_text(utterance))
+                if invented_vals:  # e.g. "Use 24/10/2023 for the date field" when no such date exists anywhere (T7 failure T02)
+                    probs.append(f"'{invented_vals[0]}' is not in the evidence (not on the form, not in a tool result, not said by "
+                                 f"the user): never invent dates or numbers")
                 if quoted and not re.search(r"(example|e\.g\.|जैसे|उदाहरण|for instance)", sp, re.I):
                     probs.append(f"'{quoted[0]}' is only the rule's EXAMPLE, not a value on the form; say it is an example or leave it out")
             if g.ok and probs:
@@ -423,7 +500,7 @@ class Session:
             for rid, out in rr2.tool_results.items():
                 self._add_slots(rid, out)
             if rr2.stopped == "needs_confirmation" and rr2.pending:
-                return self._ask_confirmation(tr, t0, rr2)
+                return self._confirm_or_ask_time(tr, t0, rr2, utterance)
             if rr2.final_text:
                 speak, show, gc = checked(rr2.final_text, list(rr.tool_results) + list(rr2.tool_results))
         tr.stage("grounding_check", asdict(gc), 0.0)
@@ -460,6 +537,25 @@ class Session:
                     show = [facts]
         return self._finish(tr, TurnResult(speak, show, evidence=gc.cited, highlight=highlight, options=options, resolution=asdict(res_)), t0)
 
+    def _confirm_or_ask_time(self, tr: TurnTrace, t0: float, rr: react.ReactResult, utterance: str) -> TurnResult:
+        """A parked booking needs a time the USER chose; if the LLM picked one itself, show the free times instead.
+
+        T7 run: "Book a helpdesk slot for 28 December" made the LLM propose 11:00 on its own.
+        """
+        pend = rr.pending
+        if pend["tool"] == "book_helpdesk_slot" and not user_time(utterance):
+            tr.event("booking:time_not_chosen_by_user")
+            args, _ = validate_args("check_slot_availability", {"date": pend["args"]["date"]})
+            out = REGISTRY["check_slot_availability"].fn(args, self.ctx)
+            self._add_slots(out["record_id"], out)
+            self.state.pending_intent = {"intent": "booking"}
+            times = list(out.get("free") or (out.get("next_free") or {}).get("free", []))
+            line = out["summary_hi"] if self.state.language == "hi" else out["summary_en"]
+            facts, _, ask = re.match(r"(.*?)(\s*)([^.।]*\?)?$", line).groups()
+            return self._finish(tr, TurnResult(f"{facts} [{out['record_id']}] {ask or ''}".strip(), [facts], evidence=[out["record_id"]],
+                                               options=times), t0)
+        return self._ask_confirmation(tr, t0, rr)
+
     def _ask_confirmation(self, tr: TurnTrace, t0: float, rr: react.ReactResult) -> TurnResult:
         """Park an irreversible call and ask the user an explicit yes/no question."""
         self.state.pending_confirmation = rr.pending
@@ -473,7 +569,7 @@ class Session:
 
     def _guard_image(self, rec, vis, tr: TurnTrace) -> None:
         """Image-side rails: register the form's PII values, and quarantine printed instructions found by the VLM or OCR."""
-        self.redactor.register_form(rec)
+        self.redactor.register_form(rec, getattr(vis, "ocr_lines", None))
         desc = rec.description
         if desc is None:
             return
@@ -486,6 +582,25 @@ class Session:
             tr.stage("image_rail", {"quarantined_vlm_text": bad, "quarantined_fields": [f.label for f in bad_fields], "ocr_injection": ocr_bad}, 0.0)
             tr.event("rail:image_injection")
             self._notices.append(refusal("image_injection", self.state.language))
+
+    def _credit_compare(self, speak: str, cited: list[str], turn_ids: list[str]) -> tuple[str, list[str]]:
+        """An answer built from this turn's compare_forms result but citing only its parts (Q1, Q2, 2-F1, ...) is credited
+        to the CMP record itself (T7 run, turn T10: the model cited the parts twice and the turn ended ungrounded)."""
+        used = set(cited) | set(ev.citations(speak))
+        for rid in turn_ids:
+            rec = self.store.get(rid)
+            if not rid.startswith("CMP-") or rid in used or rec is None:
+                continue
+            a, b = rec.data.get("a", {}), rec.data.get("b", {})
+            parts = {a.get("evidence"), b.get("evidence"), *a.get("field_ids", []), *b.get("field_ids", [])}
+            if parts & used:
+                speak, cited = f"{speak} [{rid}]", [*cited, rid]
+        return speak, cited
+
+    def _evidence_text(self, utterance: str) -> str:
+        """All text the reply may take values from: evidence store (forms, tools, transcripts), this utterance, today."""
+        parts = [f"{e.summary} {json.dumps(e.data, ensure_ascii=False, default=str)}" for e in self.store.items.values()]
+        return " ".join([*parts, utterance, self.ctx.today.isoformat()])
 
     def _add_slots(self, rid: str, out: dict) -> None:
         """Store a tool result; for slot checks also remember the date (and a closed day's next free date as its own record)."""

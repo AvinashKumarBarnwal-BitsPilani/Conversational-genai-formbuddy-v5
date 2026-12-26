@@ -23,7 +23,7 @@ profiles:
     asr:
       backend: faster-whisper
       model: large-v3-turbo
-      compute_type: float16
+      compute_type: int8_float16             # ~0.8 GB instead of 1.6 GB: leaves T4 memory for the VLM + the 7B LLM
     vad:
       model: silero-vad
     tts:

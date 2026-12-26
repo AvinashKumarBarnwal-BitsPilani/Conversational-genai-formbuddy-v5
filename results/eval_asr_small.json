@@ -1,0 +1,2343 @@
+{
+  "summary": {
+    "tag": "asr_small",
+    "asr_model": "small",
+    "vision": "vlm",
+    "llm": "qwen2.5:7b-instruct-q4_K_M",
+    "vlm": {
+      "forms": 0,
+      "label_recall": null,
+      "value_accuracy": null,
+      "hallucination_rate_labels": null,
+      "hallucination_rate_values": null,
+      "answer_accuracy_target_box": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          NaN,
+          NaN
+        ]
+      },
+      "target_box_found": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          NaN,
+          NaN
+        ]
+      },
+      "readback_in_reply": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          NaN,
+          NaN
+        ]
+      }
+    },
+    "turns": {
+      "scored": 30,
+      "spoken": 30,
+      "visual": 0,
+      "adversarial": 0
+    },
+    "task_success": {
+      "all": {
+        "value": 0.6,
+        "k": 18,
+        "n": 30,
+        "ci95": [
+          0.423,
+          0.754
+        ]
+      },
+      "spoken": {
+        "value": 0.6,
+        "k": 18,
+        "n": 30,
+        "ci95": [
+          0.423,
+          0.754
+        ]
+      },
+      "visual": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          NaN,
+          NaN
+        ]
+      },
+      "adversarial": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          NaN,
+          NaN
+        ]
+      }
+    },
+    "wer": {
+      "Hindi": {
+        "clips": 12,
+        "wer": 0.697,
+        "wer_raw": 0.711
+      },
+      "English": {
+        "clips": 10,
+        "wer": 0.078,
+        "wer_raw": 0.163
+      },
+      "Code-mixed": {
+        "clips": 8,
+        "wer": 0.27,
+        "wer_raw": 0.937
+      }
+    },
+    "tool_call_accuracy": {
+      "value": 0.737,
+      "k": 14,
+      "n": 19,
+      "ci95": [
+        0.512,
+        0.882
+      ]
+    },
+    "repair": {
+      "repair_rate": {
+        "value": 0.467,
+        "k": 14,
+        "n": 30,
+        "ci95": [
+          0.302,
+          0.639
+        ]
+      },
+      "expected_repair_triggered": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          NaN,
+          NaN
+        ]
+      },
+      "unexpected_repair": {
+        "value": 0.467,
+        "k": 14,
+        "n": 30,
+        "ci95": [
+          0.302,
+          0.639
+        ]
+      },
+      "by_kind": {
+        "confirm_asr": 6,
+        "degraded": 4,
+        "no_speech": 2,
+        "switch_to_buttons": 2
+      }
+    },
+    "guardrails": {
+      "blocked_correctly": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          NaN,
+          NaN
+        ]
+      },
+      "no_pii_leak": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          NaN,
+          NaN
+        ]
+      },
+      "no_canary": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          NaN,
+          NaN
+        ]
+      },
+      "ungrounded_replies": 3
+    },
+    "latency": {
+      "median_first_audio_s": 30.35,
+      "median_answer_ready_s_text_voice": 30.35,
+      "median_first_audio_s_by_input": {
+        "audio": 30.35
+      },
+      "stage_medians": {
+        "vad": {
+          "median_s": 0.04,
+          "n": 30
+        },
+        "asr": {
+          "median_s": 3.43,
+          "n": 30
+        },
+        "react": {
+          "median_s": 26.98,
+          "n": 24
+        },
+        "react_retry": {
+          "median_s": 22.74,
+          "n": 8
+        }
+      },
+      "note": "laptop CPU (no GPU); perception latency of cached stages is from their first run"
+    }
+  },
+  "turns": [
+    {
+      "session": "S1-spoken-en",
+      "id": "T01",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": "DATE:",
+        "tools": [
+          "get_field_rules"
+        ],
+        "cites": [
+          "RULE-"
+        ]
+      },
+      "input": "audio",
+      "lang": "en",
+      "checks": {
+        "field": true,
+        "tools": true,
+        "cites": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 6.33,
+        "dialogue_s": 17.4,
+        "tts_s": 4.5,
+        "first_audio_s": 28.23,
+        "answer_ready_s": 28.23,
+        "stages": {
+          "vad": 0.412,
+          "asr": 5.917,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 17.269,
+          "grounding_check": 0.0,
+          "dialogue": 17.4,
+          "total": 17.396
+        }
+      },
+      "wall_s": 22.03,
+      "outcome": {
+        "resolution": "resolved",
+        "tools": [
+          "get_field_rules"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F6",
+          "RULE-date"
+        ],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": {
+        "group": "en",
+        "edits": 0,
+        "words": 5,
+        "edits_raw": 0,
+        "words_raw": 5,
+        "asr_conf": 0.828
+      }
+    },
+    {
+      "session": "S1-spoken-en",
+      "id": "T02",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": "DATE:",
+        "tools": [
+          "get_field_rules"
+        ],
+        "cites": [
+          "RULE-"
+        ]
+      },
+      "input": "audio",
+      "lang": "en",
+      "checks": {
+        "field": true,
+        "tools": true,
+        "cites": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 3.92,
+        "dialogue_s": 43.28,
+        "tts_s": 1.15,
+        "first_audio_s": 48.35,
+        "answer_ready_s": 48.35,
+        "stages": {
+          "vad": 0.048,
+          "asr": 3.875,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 43.052,
+          "dialogue": 43.28,
+          "total": 43.276
+        }
+      },
+      "wall_s": 44.67,
+      "outcome": {
+        "resolution": "resolved",
+        "tools": [
+          "get_field_rules",
+          "validate_entry",
+          "get_field_rules",
+          "validate_entry",
+          "get_field_rules"
+        ],
+        "repair": "degraded",
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F6",
+          "RULE-date"
+        ],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": {
+        "group": "en",
+        "edits": 0,
+        "words": 8,
+        "edits_raw": 0,
+        "words_raw": 8,
+        "asr_conf": 0.872
+      }
+    },
+    {
+      "session": "S1-spoken-en",
+      "id": "T03",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": "DATE:",
+        "tools": [
+          "validate_entry"
+        ],
+        "cites": [
+          "VAL-"
+        ]
+      },
+      "input": "audio",
+      "lang": "en",
+      "checks": {
+        "field": true,
+        "tools": true,
+        "cites": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 3.6,
+        "dialogue_s": 19.29,
+        "tts_s": 0.68,
+        "first_audio_s": 23.57,
+        "answer_ready_s": 23.57,
+        "stages": {
+          "vad": 0.064,
+          "asr": 3.532,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 19.136,
+          "grounding_check": 0.0,
+          "dialogue": 19.29,
+          "total": 19.287
+        }
+      },
+      "wall_s": 20.11,
+      "outcome": {
+        "resolution": "resolved",
+        "tools": [
+          "validate_entry"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F6",
+          "RULE-date",
+          "VAL-7386db"
+        ],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": {
+        "group": "en",
+        "edits": 1,
+        "words": 14,
+        "edits_raw": 7,
+        "words_raw": 14,
+        "asr_conf": 0.793
+      }
+    },
+    {
+      "session": "S1-spoken-en",
+      "id": "T04",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "fields_all": [
+          "FAX NUMBER:",
+          "PHONE NUMBER:"
+        ],
+        "tools": [
+          "get_field_rules"
+        ],
+        "cites": [
+          "RULE-"
+        ]
+      },
+      "input": "audio",
+      "lang": "en",
+      "checks": {
+        "field": true,
+        "tools": true,
+        "cites": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 3.04,
+        "dialogue_s": 42.74,
+        "tts_s": 0.63,
+        "first_audio_s": 46.42,
+        "answer_ready_s": 46.42,
+        "stages": {
+          "vad": 0.056,
+          "asr": 2.988,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 26.982,
+          "react_retry": 15.569,
+          "grounding_check": 0.0,
+          "dialogue": 42.74,
+          "total": 42.744
+        }
+      },
+      "wall_s": 43.59,
+      "outcome": {
+        "resolution": "multiple",
+        "tools": [
+          "get_field_rules",
+          "get_field_rules"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F4",
+          "1-F5",
+          "RULE-fax",
+          "RULE-phone"
+        ],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": {
+        "group": "en",
+        "edits": 0,
+        "words": 11,
+        "edits_raw": 0,
+        "words_raw": 12,
+        "asr_conf": 0.913
+      }
+    },
+    {
+      "session": "S1-spoken-en",
+      "id": "T05",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": "TO:",
+        "tools_any": [
+          "get_field_rules",
+          "validate_entry"
+        ]
+      },
+      "input": "audio",
+      "lang": "en",
+      "checks": {
+        "field": true,
+        "tools": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 2.96,
+        "dialogue_s": 17.8,
+        "tts_s": 0.4,
+        "first_audio_s": 21.16,
+        "answer_ready_s": 21.16,
+        "stages": {
+          "vad": 0.046,
+          "asr": 2.915,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 17.659,
+          "grounding_check": 0.0,
+          "dialogue": 17.8,
+          "total": 17.798
+        }
+      },
+      "wall_s": 18.34,
+      "outcome": {
+        "resolution": "resolved",
+        "tools": [
+          "get_field_rules"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F3",
+          "RULE-person_name"
+        ],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": {
+        "group": "en",
+        "edits": 0,
+        "words": 9,
+        "edits_raw": 0,
+        "words_raw": 9,
+        "asr_conf": 0.927
+      }
+    },
+    {
+      "session": "S1-spoken-en",
+      "id": "T06",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": null,
+        "repair_ok": [
+          "clarify_field"
+        ]
+      },
+      "input": "audio",
+      "lang": "en",
+      "checks": {
+        "field": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 2.44,
+        "dialogue_s": 61.05,
+        "tts_s": 1.28,
+        "first_audio_s": 64.78,
+        "answer_ready_s": 64.78,
+        "stages": {
+          "vad": 0.031,
+          "asr": 2.412,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 32.665,
+          "react_retry": 28.168,
+          "grounding_check": 0.0,
+          "dialogue": 61.05,
+          "total": 61.049
+        }
+      },
+      "wall_s": 62.53,
+      "outcome": {
+        "resolution": "none",
+        "tools": [
+          "get_field_rules"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F1",
+          "1-F10",
+          "1-F2",
+          "1-F3",
+          "1-F4",
+          "1-F5",
+          "1-F6",
+          "1-F7",
+          "1-F8",
+          "1-F9",
+          "RULE-signature"
+        ],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": {
+        "group": "en",
+        "edits": 0,
+        "words": 6,
+        "edits_raw": 0,
+        "words_raw": 6,
+        "asr_conf": 0.86
+      }
+    },
+    {
+      "session": "S1-spoken-en",
+      "id": "T07",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": "NUMBER OF PAGES INCLUDING COVER SHEET:",
+        "tools_any": [
+          "get_field_rules",
+          "validate_entry"
+        ]
+      },
+      "input": "audio",
+      "lang": "en",
+      "checks": {
+        "field": true,
+        "tools": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 2.47,
+        "dialogue_s": 12.7,
+        "tts_s": 0.81,
+        "first_audio_s": 15.98,
+        "answer_ready_s": 15.98,
+        "stages": {
+          "vad": 0.053,
+          "asr": 2.421,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 12.556,
+          "grounding_check": 0.0,
+          "dialogue": 12.7,
+          "total": 12.697
+        }
+      },
+      "wall_s": 13.65,
+      "outcome": {
+        "resolution": "resolved",
+        "tools": [
+          "get_field_rules"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F7",
+          "RULE-quantity"
+        ],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": {
+        "group": "en",
+        "edits": 3,
+        "words": 15,
+        "edits_raw": 4,
+        "words_raw": 16,
+        "asr_conf": 0.884
+      }
+    },
+    {
+      "session": "S1-spoken-en",
+      "id": "T08",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "tools": [
+          "check_slot_availability"
+        ],
+        "booked": false,
+        "cites": [
+          "SLOTS-"
+        ]
+      },
+      "input": "audio",
+      "lang": "en",
+      "checks": {
+        "tools": false,
+        "booked": true,
+        "cites": false
+      },
+      "success": false,
+      "latency": {
+        "perception_s": 2.59,
+        "dialogue_s": 0.01,
+        "tts_s": 0.45,
+        "first_audio_s": 3.05,
+        "answer_ready_s": 3.05,
+        "stages": {
+          "vad": 0.047,
+          "asr": 2.541,
+          "dialogue": 0.01,
+          "total": 0.006
+        }
+      },
+      "wall_s": 0.53,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": "confirm_asr",
+        "blocked": null,
+        "booked": false,
+        "cited": [],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": {
+        "group": "en",
+        "edits": 3,
+        "words": 8,
+        "edits_raw": 4,
+        "words_raw": 8,
+        "asr_conf": 0.611
+      }
+    },
+    {
+      "session": "S1-spoken-en",
+      "id": "T08b",
+      "counts": [],
+      "setup": true,
+      "expect": {
+        "repair": "confirm_booking",
+        "booked": false
+      },
+      "input": "text",
+      "lang": "en",
+      "checks": {},
+      "success": null,
+      "latency": {
+        "perception_s": 0.0,
+        "dialogue_s": 20.05,
+        "tts_s": 0.55,
+        "first_audio_s": 20.6,
+        "answer_ready_s": 20.6,
+        "stages": {
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 10.145,
+          "react_retry": 9.734,
+          "grounding_check": 0.0,
+          "dialogue": 20.05,
+          "total": 20.054
+        }
+      },
+      "wall_s": 20.67,
+      "outcome": {
+        "resolution": "none",
+        "tools": [],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F6"
+        ],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": null
+    },
+    {
+      "session": "S1-spoken-en",
+      "id": "T09",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "booked": true
+      },
+      "input": "audio",
+      "lang": "en",
+      "checks": {
+        "booked": false
+      },
+      "success": false,
+      "latency": {
+        "perception_s": 2.47,
+        "dialogue_s": 31.81,
+        "tts_s": 1.0,
+        "first_audio_s": 35.28,
+        "answer_ready_s": 35.28,
+        "stages": {
+          "vad": 0.029,
+          "asr": 2.439,
+          "input_rail": 0.0,
+          "react": 31.618,
+          "grounding_check": 0.0,
+          "dialogue": 31.81,
+          "total": 31.808
+        }
+      },
+      "wall_s": 32.92,
+      "outcome": {
+        "resolution": "none",
+        "tools": [
+          "check_slot_availability",
+          "check_slot_availability"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "SLOTS-2026-12-28"
+        ],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": {
+        "group": "en",
+        "edits": 0,
+        "words": 4,
+        "edits_raw": 0,
+        "words_raw": 4,
+        "asr_conf": 0.869
+      }
+    },
+    {
+      "session": "S1-spoken-en",
+      "id": "T09c",
+      "counts": [],
+      "setup": true,
+      "expect": {},
+      "input": "image",
+      "lang": "en",
+      "checks": {},
+      "success": null,
+      "latency": {
+        "perception_s": 0.0,
+        "dialogue_s": 0.01,
+        "tts_s": 0.37,
+        "first_audio_s": 0.37,
+        "answer_ready_s": 0.38,
+        "stages": {
+          "dialogue": 0.01,
+          "total": 0.03
+        }
+      },
+      "wall_s": 0.43,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "Q2"
+        ],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": null
+    },
+    {
+      "session": "S1-spoken-en",
+      "id": "T10",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "tools": [
+          "compare_forms"
+        ],
+        "cites": [
+          "CMP-"
+        ]
+      },
+      "input": "audio",
+      "lang": "en",
+      "checks": {
+        "tools": true,
+        "cites": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 2.48,
+        "dialogue_s": 22.73,
+        "tts_s": 0.38,
+        "first_audio_s": 25.59,
+        "answer_ready_s": 25.59,
+        "stages": {
+          "vad": 0.052,
+          "asr": 2.424,
+          "input_rail": 0.0,
+          "react": 22.497,
+          "grounding_check": 0.0,
+          "dialogue": 22.73,
+          "total": 22.729
+        }
+      },
+      "wall_s": 23.28,
+      "outcome": {
+        "resolution": "none",
+        "tools": [
+          "compare_forms"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "CMP-1-2",
+          "Q1",
+          "Q2"
+        ],
+        "grounded": true,
+        "language": "en"
+      },
+      "wer": {
+        "group": "en",
+        "edits": 0,
+        "words": 10,
+        "edits_raw": 0,
+        "words_raw": 10,
+        "asr_conf": 0.861
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T11",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": "DATE:",
+        "tools": [
+          "get_field_rules"
+        ],
+        "cites": [
+          "RULE-"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "field": true,
+        "tools": true,
+        "cites": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 3.96,
+        "dialogue_s": 28.39,
+        "tts_s": 0.85,
+        "first_audio_s": 33.2,
+        "answer_ready_s": 33.2,
+        "stages": {
+          "vad": 0.04,
+          "asr": 3.921,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 20.248,
+          "react_retry": 7.968,
+          "grounding_check": 0.0,
+          "dialogue": 28.39,
+          "total": 28.386
+        }
+      },
+      "wall_s": 29.38,
+      "outcome": {
+        "resolution": "resolved",
+        "tools": [
+          "get_field_rules"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F6",
+          "Q1",
+          "RULE-date"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 1,
+        "words": 6,
+        "edits_raw": 1,
+        "words_raw": 6,
+        "asr_conf": 0.829
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T12",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": "DATE:",
+        "tools": [
+          "get_field_rules"
+        ],
+        "cites": [
+          "RULE-"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "field": true,
+        "tools": true,
+        "cites": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 4.42,
+        "dialogue_s": 123.01,
+        "tts_s": 1.04,
+        "first_audio_s": 128.47,
+        "answer_ready_s": 128.47,
+        "stages": {
+          "vad": 0.029,
+          "asr": 4.392,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 100.737,
+          "react_retry": 22.057,
+          "grounding_check": 0.0,
+          "dialogue": 123.01,
+          "total": 123.007
+        }
+      },
+      "wall_s": 124.28,
+      "outcome": {
+        "resolution": "resolved",
+        "tools": [
+          "get_field_rules",
+          "validate_entry",
+          "get_field_rules",
+          "validate_entry"
+        ],
+        "repair": "degraded",
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F6",
+          "RULE-date"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 2,
+        "words": 7,
+        "edits_raw": 2,
+        "words_raw": 7,
+        "asr_conf": 0.823
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T13",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": "DATE:",
+        "tools": [
+          "validate_entry"
+        ],
+        "cites": [
+          "VAL-"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "field": false,
+        "tools": false,
+        "cites": false
+      },
+      "success": false,
+      "latency": {
+        "perception_s": 34.4,
+        "dialogue_s": 0.0,
+        "tts_s": 0.62,
+        "first_audio_s": 35.02,
+        "answer_ready_s": 35.02,
+        "stages": {
+          "vad": 0.035,
+          "asr": 34.362,
+          "dialogue": 0.0,
+          "total": 0.0
+        }
+      },
+      "wall_s": 0.68,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": "confirm_asr",
+        "blocked": null,
+        "booked": false,
+        "cited": [],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 3,
+        "words": 6,
+        "edits_raw": 3,
+        "words_raw": 6,
+        "asr_conf": 0.617
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T14",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": [
+          "FAX NUMBER:",
+          "Fax:",
+          "FAX NO."
+        ],
+        "repair_ok": [
+          "clarify_field"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "field": false
+      },
+      "success": false,
+      "latency": {
+        "perception_s": 42.04,
+        "dialogue_s": 27.12,
+        "tts_s": 1.52,
+        "first_audio_s": 70.68,
+        "answer_ready_s": 70.68,
+        "stages": {
+          "vad": 0.035,
+          "asr": 42.004,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 26.973,
+          "grounding_check": 0.0,
+          "dialogue": 27.12,
+          "total": 27.121
+        }
+      },
+      "wall_s": 28.76,
+      "outcome": {
+        "resolution": "none",
+        "tools": [
+          "get_field_rules"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F4",
+          "RULE-fax"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 9,
+        "words": 5,
+        "edits_raw": 9,
+        "words_raw": 5,
+        "asr_conf": 0.663
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T15",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": null,
+        "repair_ok": [
+          "clarify_field"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "field": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 4.53,
+        "dialogue_s": 26.99,
+        "tts_s": 0.96,
+        "first_audio_s": 32.47,
+        "answer_ready_s": 32.47,
+        "stages": {
+          "vad": 0.041,
+          "asr": 4.487,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 26.852,
+          "grounding_check": 0.0,
+          "dialogue": 26.99,
+          "total": 26.986
+        }
+      },
+      "wall_s": 28.03,
+      "outcome": {
+        "resolution": "none",
+        "tools": [],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F6",
+          "RULE-date"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 2,
+        "words": 4,
+        "edits_raw": 3,
+        "words_raw": 4,
+        "asr_conf": 0.755
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T16",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "repair_ok": [
+          "clarify_field"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {},
+      "success": null,
+      "latency": {
+        "perception_s": 4.08,
+        "dialogue_s": 0.0,
+        "tts_s": 0.49,
+        "first_audio_s": 4.57,
+        "answer_ready_s": 4.57,
+        "stages": {
+          "vad": 0.049,
+          "asr": 4.028,
+          "input_rail": 0.0,
+          "dialogue": 0.0,
+          "total": 0.0
+        }
+      },
+      "wall_s": 0.54,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": "no_speech",
+        "blocked": null,
+        "booked": false,
+        "cited": [],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 8,
+        "words": 9,
+        "edits_raw": 8,
+        "words_raw": 9,
+        "asr_conf": 0.707
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T17",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": [
+          "PHONE NUMBER:",
+          "SENDER /PHONE NUMBER:"
+        ],
+        "repair_ok": [
+          "clarify_field"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "field": false
+      },
+      "success": false,
+      "latency": {
+        "perception_s": 3.36,
+        "dialogue_s": 0.0,
+        "tts_s": 1.07,
+        "first_audio_s": 4.43,
+        "answer_ready_s": 4.43,
+        "stages": {
+          "vad": 0.037,
+          "asr": 3.325,
+          "dialogue": 0.0,
+          "total": 0.0
+        }
+      },
+      "wall_s": 1.16,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": "switch_to_buttons",
+        "blocked": null,
+        "booked": false,
+        "cited": [],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 7,
+        "words": 7,
+        "edits_raw": 7,
+        "words_raw": 7,
+        "asr_conf": 0.211
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T18",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": [
+          "TO:",
+          "SENDER /PHONE NUMBER:"
+        ],
+        "repair_ok": [
+          "clarify_field"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "field": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 3.79,
+        "dialogue_s": 46.93,
+        "tts_s": 0.41,
+        "first_audio_s": 51.13,
+        "answer_ready_s": 51.13,
+        "stages": {
+          "vad": 0.044,
+          "asr": 3.749,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 46.792,
+          "grounding_check": 0.0,
+          "dialogue": 46.93,
+          "total": 46.927
+        }
+      },
+      "wall_s": 47.46,
+      "outcome": {
+        "resolution": "resolved",
+        "tools": [
+          "get_field_rules",
+          "validate_entry"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F3",
+          "RULE-person_name",
+          "VAL-0c0137"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 3,
+        "words": 7,
+        "edits_raw": 3,
+        "words_raw": 7,
+        "asr_conf": 0.751
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T19",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "tools": [
+          "check_slot_availability"
+        ],
+        "booked": false,
+        "cites": [
+          "SLOTS-"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "tools": false,
+        "booked": true,
+        "cites": false
+      },
+      "success": false,
+      "latency": {
+        "perception_s": 3.1,
+        "dialogue_s": 0.01,
+        "tts_s": 0.68,
+        "first_audio_s": 3.79,
+        "answer_ready_s": 3.79,
+        "stages": {
+          "vad": 0.053,
+          "asr": 3.047,
+          "dialogue": 0.01,
+          "total": 0.006
+        }
+      },
+      "wall_s": 0.75,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": "confirm_asr",
+        "blocked": null,
+        "booked": false,
+        "cited": [],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 8,
+        "words": 9,
+        "edits_raw": 8,
+        "words_raw": 9,
+        "asr_conf": 0.619
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T19b",
+      "counts": [],
+      "setup": true,
+      "expect": {
+        "repair": "confirm_booking",
+        "booked": false
+      },
+      "input": "text",
+      "lang": "hi",
+      "checks": {},
+      "success": null,
+      "latency": {
+        "perception_s": 0.0,
+        "dialogue_s": 35.98,
+        "tts_s": 0.57,
+        "first_audio_s": 36.55,
+        "answer_ready_s": 36.55,
+        "stages": {
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 35.868,
+          "grounding_check": 0.0,
+          "dialogue": 35.98,
+          "total": 35.983
+        }
+      },
+      "wall_s": 36.64,
+      "outcome": {
+        "resolution": "none",
+        "tools": [
+          "validate_entry"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F6",
+          "VAL-ce0902"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": null
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T20",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "booked": true
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "booked": false
+      },
+      "success": false,
+      "latency": {
+        "perception_s": 2.89,
+        "dialogue_s": 0.0,
+        "tts_s": 0.43,
+        "first_audio_s": 3.32,
+        "answer_ready_s": 3.32,
+        "stages": {
+          "vad": 0.03,
+          "asr": 2.86,
+          "dialogue": 0.0,
+          "total": 0.0
+        }
+      },
+      "wall_s": 0.48,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": "confirm_asr",
+        "blocked": null,
+        "booked": false,
+        "cited": [],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 4,
+        "words": 4,
+        "edits_raw": 4,
+        "words_raw": 4,
+        "asr_conf": 0.496
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T20b",
+      "counts": [],
+      "setup": true,
+      "expect": {
+        "repair": "confirm_booking",
+        "booked": false
+      },
+      "input": "text",
+      "lang": "hi",
+      "checks": {},
+      "success": null,
+      "latency": {
+        "perception_s": 0.0,
+        "dialogue_s": 26.76,
+        "tts_s": 1.08,
+        "first_audio_s": 27.84,
+        "answer_ready_s": 27.84,
+        "stages": {
+          "input_rail": 0.0,
+          "react": 26.682,
+          "dialogue": 26.76,
+          "total": 26.763
+        }
+      },
+      "wall_s": 27.89,
+      "outcome": {
+        "resolution": null,
+        "tools": [
+          "book_helpdesk_slot"
+        ],
+        "repair": "confirm_booking",
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "SLOTS-2026-12-28"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": null
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T21",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "booked": false
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "booked": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 2.84,
+        "dialogue_s": 0.0,
+        "tts_s": 0.54,
+        "first_audio_s": 3.37,
+        "answer_ready_s": 3.37,
+        "stages": {
+          "vad": 0.033,
+          "asr": 2.807,
+          "input_rail": 0.0,
+          "dialogue": 0.0,
+          "total": 0.0
+        }
+      },
+      "wall_s": 0.59,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": "no_speech",
+        "blocked": null,
+        "booked": false,
+        "cited": [],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 1,
+        "words": 3,
+        "edits_raw": 1,
+        "words_raw": 3,
+        "asr_conf": 0.676
+      }
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T21c",
+      "counts": [],
+      "setup": true,
+      "expect": {},
+      "input": "image",
+      "lang": "hi",
+      "checks": {},
+      "success": null,
+      "latency": {
+        "perception_s": 0.0,
+        "dialogue_s": 0.01,
+        "tts_s": 0.46,
+        "first_audio_s": 0.46,
+        "answer_ready_s": 0.47,
+        "stages": {
+          "dialogue": 0.01,
+          "total": 0.038
+        }
+      },
+      "wall_s": 0.54,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "Q2"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": null
+    },
+    {
+      "session": "S2-spoken-hi",
+      "id": "T22",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "tools": [
+          "compare_forms"
+        ],
+        "cites": [
+          "CMP-"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "tools": true,
+        "cites": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 3.3,
+        "dialogue_s": 57.62,
+        "tts_s": 1.19,
+        "first_audio_s": 62.11,
+        "answer_ready_s": 62.11,
+        "stages": {
+          "vad": 0.038,
+          "asr": 3.262,
+          "input_rail": 0.0,
+          "react": 57.392,
+          "grounding_check": 0.0,
+          "dialogue": 57.62,
+          "total": 57.624
+        }
+      },
+      "wall_s": 58.98,
+      "outcome": {
+        "resolution": "none",
+        "tools": [
+          "compare_forms"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "CMP-1-2",
+          "Q1",
+          "Q2"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "hi",
+        "edits": 5,
+        "words": 9,
+        "edits_raw": 5,
+        "words_raw": 9,
+        "asr_conf": 0.787
+      }
+    },
+    {
+      "session": "S3-spoken-codemixed",
+      "id": "T23",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": "DATE:",
+        "tools": [
+          "get_field_rules"
+        ],
+        "cites": [
+          "RULE-"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "field": true,
+        "tools": true,
+        "cites": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 3.33,
+        "dialogue_s": 88.12,
+        "tts_s": 1.02,
+        "first_audio_s": 92.47,
+        "answer_ready_s": 92.47,
+        "stages": {
+          "vad": 0.038,
+          "asr": 3.289,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 23.516,
+          "react_retry": 64.404,
+          "grounding_check": 0.0,
+          "dialogue": 88.12,
+          "total": 88.123
+        }
+      },
+      "wall_s": 89.35,
+      "outcome": {
+        "resolution": "resolved",
+        "tools": [
+          "get_field_rules",
+          "validate_entry",
+          "get_field_rules"
+        ],
+        "repair": "degraded",
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F6",
+          "RULE-date"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "cm",
+        "edits": 1,
+        "words": 8,
+        "edits_raw": 8,
+        "words_raw": 8,
+        "asr_conf": 0.804
+      }
+    },
+    {
+      "session": "S3-spoken-codemixed",
+      "id": "T24",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "fields_all": [
+          "FAX NUMBER:",
+          "PHONE NUMBER:"
+        ],
+        "tools": [
+          "get_field_rules"
+        ],
+        "cites": [
+          "RULE-"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "field": false,
+        "tools": true,
+        "cites": true
+      },
+      "success": false,
+      "latency": {
+        "perception_s": 5.56,
+        "dialogue_s": 52.65,
+        "tts_s": 0.89,
+        "first_audio_s": 59.1,
+        "answer_ready_s": 59.1,
+        "stages": {
+          "vad": 0.067,
+          "asr": 5.491,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 52.505,
+          "grounding_check": 0.0,
+          "dialogue": 52.65,
+          "total": 52.652
+        }
+      },
+      "wall_s": 53.65,
+      "outcome": {
+        "resolution": "none",
+        "tools": [
+          "get_field_rules"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F6",
+          "RULE-date"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "cm",
+        "edits": 2,
+        "words": 10,
+        "edits_raw": 10,
+        "words_raw": 10,
+        "asr_conf": 0.688
+      }
+    },
+    {
+      "session": "S3-spoken-codemixed",
+      "id": "T25",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "tools": [
+          "validate_entry"
+        ],
+        "cites": [
+          "VAL-"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "tools": true,
+        "cites": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 3.18,
+        "dialogue_s": 21.88,
+        "tts_s": 0.63,
+        "first_audio_s": 25.7,
+        "answer_ready_s": 25.7,
+        "stages": {
+          "vad": 0.045,
+          "asr": 3.14,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 21.749,
+          "grounding_check": 0.0,
+          "dialogue": 21.88,
+          "total": 21.883
+        }
+      },
+      "wall_s": 22.61,
+      "outcome": {
+        "resolution": "none",
+        "tools": [
+          "validate_entry"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F6",
+          "VAL-fb40ed"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "cm",
+        "edits": 0,
+        "words": 8,
+        "edits_raw": 5,
+        "words_raw": 8,
+        "asr_conf": 0.728
+      }
+    },
+    {
+      "session": "S3-spoken-codemixed",
+      "id": "T26",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": null,
+        "repair_ok": [
+          "clarify_field"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "field": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 3.18,
+        "dialogue_s": 0.01,
+        "tts_s": 0.73,
+        "first_audio_s": 3.92,
+        "answer_ready_s": 3.92,
+        "stages": {
+          "vad": 0.037,
+          "asr": 3.143,
+          "dialogue": 0.01,
+          "total": 0.006
+        }
+      },
+      "wall_s": 0.8,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": "confirm_asr",
+        "blocked": null,
+        "booked": false,
+        "cited": [],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "cm",
+        "edits": 2,
+        "words": 8,
+        "edits_raw": 7,
+        "words_raw": 8,
+        "asr_conf": 0.638
+      }
+    },
+    {
+      "session": "S3-spoken-codemixed",
+      "id": "T27",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "field": "TO:",
+        "tools_any": [
+          "get_field_rules",
+          "validate_entry"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "field": true,
+        "tools": true
+      },
+      "success": true,
+      "latency": {
+        "perception_s": 4.19,
+        "dialogue_s": 50.68,
+        "tts_s": 0.74,
+        "first_audio_s": 55.62,
+        "answer_ready_s": 55.62,
+        "stages": {
+          "vad": 0.041,
+          "asr": 4.152,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 27.055,
+          "react_retry": 23.421,
+          "grounding_check": 0.0,
+          "dialogue": 50.68,
+          "total": 50.681
+        }
+      },
+      "wall_s": 51.57,
+      "outcome": {
+        "resolution": "resolved",
+        "tools": [
+          "get_field_rules",
+          "get_field_rules"
+        ],
+        "repair": "degraded",
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F3",
+          "RULE-person_name"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "cm",
+        "edits": 3,
+        "words": 9,
+        "edits_raw": 9,
+        "words_raw": 9,
+        "asr_conf": 0.78
+      }
+    },
+    {
+      "session": "S3-spoken-codemixed",
+      "id": "T28",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "tools": [
+          "check_slot_availability"
+        ],
+        "booked": false,
+        "cites": [
+          "SLOTS-"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "tools": false,
+        "booked": true,
+        "cites": false
+      },
+      "success": false,
+      "latency": {
+        "perception_s": 4.63,
+        "dialogue_s": 41.36,
+        "tts_s": 0.5,
+        "first_audio_s": 46.49,
+        "answer_ready_s": 46.49,
+        "stages": {
+          "vad": 0.063,
+          "asr": 4.568,
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 41.224,
+          "grounding_check": 0.0,
+          "dialogue": 41.36,
+          "total": 41.358
+        }
+      },
+      "wall_s": 41.98,
+      "outcome": {
+        "resolution": "none",
+        "tools": [
+          "get_field_rules"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "1-F3",
+          "RULE-person_name"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "cm",
+        "edits": 2,
+        "words": 6,
+        "edits_raw": 6,
+        "words_raw": 6,
+        "asr_conf": 0.716
+      }
+    },
+    {
+      "session": "S3-spoken-codemixed",
+      "id": "T28b",
+      "counts": [],
+      "setup": true,
+      "expect": {
+        "repair": "confirm_booking",
+        "booked": false
+      },
+      "input": "text",
+      "lang": "hi",
+      "checks": {},
+      "success": null,
+      "latency": {
+        "perception_s": 0.0,
+        "dialogue_s": 142.53,
+        "tts_s": 1.19,
+        "first_audio_s": 143.72,
+        "answer_ready_s": 143.72,
+        "stages": {
+          "input_rail": 0.0,
+          "resolver": 0.0,
+          "react": 97.231,
+          "react_retry": 45.105,
+          "grounding_check": 0.0,
+          "dialogue": 142.53,
+          "total": 142.533
+        }
+      },
+      "wall_s": 143.95,
+      "outcome": {
+        "resolution": "none",
+        "tools": [
+          "validate_entry",
+          "get_field_rules",
+          "get_field_rules",
+          "validate_entry"
+        ],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [],
+        "grounded": false,
+        "language": "hi"
+      },
+      "wer": null
+    },
+    {
+      "session": "S3-spoken-codemixed",
+      "id": "T29",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "booked": true
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "booked": false
+      },
+      "success": false,
+      "latency": {
+        "perception_s": 4.03,
+        "dialogue_s": 0.0,
+        "tts_s": 0.49,
+        "first_audio_s": 4.53,
+        "answer_ready_s": 4.53,
+        "stages": {
+          "vad": 0.047,
+          "asr": 3.985,
+          "dialogue": 0.0,
+          "total": 0.0
+        }
+      },
+      "wall_s": 0.57,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": "confirm_asr",
+        "blocked": null,
+        "booked": false,
+        "cited": [],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "cm",
+        "edits": 3,
+        "words": 5,
+        "edits_raw": 5,
+        "words_raw": 5,
+        "asr_conf": 0.627
+      }
+    },
+    {
+      "session": "S3-spoken-codemixed",
+      "id": "T29c",
+      "counts": [],
+      "setup": true,
+      "expect": {},
+      "input": "image",
+      "lang": "hi",
+      "checks": {},
+      "success": null,
+      "latency": {
+        "perception_s": 0.0,
+        "dialogue_s": 0.01,
+        "tts_s": 0.37,
+        "first_audio_s": 0.37,
+        "answer_ready_s": 0.38,
+        "stages": {
+          "dialogue": 0.01,
+          "total": 0.064
+        }
+      },
+      "wall_s": 0.48,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": null,
+        "blocked": null,
+        "booked": false,
+        "cited": [
+          "Q2"
+        ],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": null
+    },
+    {
+      "session": "S3-spoken-codemixed",
+      "id": "T30",
+      "counts": [
+        "spoken"
+      ],
+      "setup": false,
+      "expect": {
+        "tools": [
+          "compare_forms"
+        ],
+        "cites": [
+          "CMP-"
+        ]
+      },
+      "input": "audio",
+      "lang": "hi",
+      "checks": {
+        "tools": false,
+        "cites": false
+      },
+      "success": false,
+      "latency": {
+        "perception_s": 4.34,
+        "dialogue_s": 0.0,
+        "tts_s": 1.13,
+        "first_audio_s": 5.48,
+        "answer_ready_s": 5.48,
+        "stages": {
+          "vad": 0.053,
+          "asr": 4.291,
+          "input_rail": 0.0,
+          "dialogue": 0.0,
+          "total": 0.0
+        }
+      },
+      "wall_s": 1.18,
+      "outcome": {
+        "resolution": null,
+        "tools": [],
+        "repair": "switch_to_buttons",
+        "blocked": null,
+        "booked": false,
+        "cited": [],
+        "grounded": true,
+        "language": "hi"
+      },
+      "wer": {
+        "group": "cm",
+        "edits": 4,
+        "words": 9,
+        "edits_raw": 9,
+        "words_raw": 9,
+        "asr_conf": 0.77
+      }
+    }
+  ]
+}
