@@ -12,7 +12,7 @@ This is an individual implementation of **BITS Pilani S2-25_PCAMZG517 Conversati
 | Runtime | Free Google Colab T4 (the executed notebook) · CPU laptop (development and the failure analysis) |
 | Code | https://github.com/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/tree/main |
 | Notebook (D1), executed, outputs saved | [`notebooks/FormBuddy_MP2_V5.ipynb`](notebooks/FormBuddy_MP2_V5.ipynb) (also in the submission ZIP) · [Open in Colab](https://colab.research.google.com/github/AvinashKumarBarnwal-BitsPilani/Conversational-genai-formbuddy-v5/blob/main/notebooks/FormBuddy_MP2_V5.ipynb) |
-| Demo video (D3) | **&lt;PlaceHolder link&gt;** |
+| Demo video (D3) | https://drive.google.com/file/d/1bCL5fDxYMjKXWKUXBqZvWSuVIUb_mAYX/view?usp=drive_link |
 | Architecture diagram (D6) | [`Architecture/`](Architecture): [FormBuddy_architecture.drawio](Architecture/FormBuddy_architecture.drawio) (editable) · [PNG](Architecture/FormBuddy_architecture.png) · [PDF](Architecture/FormBuddy_architecture.pdf); code map: [FormBuddy_modules.drawio](Architecture/FormBuddy_modules.drawio) · [PNG](Architecture/FormBuddy_modules.png) |
 | Report (D2) | in the submission ZIP: `MP2_V5_2025paml613_report.pdf` |
 
