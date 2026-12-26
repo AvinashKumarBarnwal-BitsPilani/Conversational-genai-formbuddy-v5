@@ -65,6 +65,18 @@ VALUE_OK = 80  # fuzzy match for "read the value right"
 
 
 # ---------------------------------------------------------------- inputs
+
+def _hardware() -> str:
+    """Where the run happened, for the latency note: the GPU name on Colab, else the laptop CPU."""
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            return f"GPU {torch.cuda.get_device_name(0)}"
+    except ImportError:
+        pass
+    return "laptop CPU (no GPU)"
+
 def references() -> dict[str, str]:
     """Clip id -> the sentence that was read aloud (the WER reference), from recording_script.md."""
     refs = {}
@@ -403,7 +415,7 @@ def summarise(rows: list[dict], args) -> dict:
                     "median_first_audio_s_by_input": {k: round(median([r["latency"]["first_audio_s"] for r in scored if r["input"] == k]), 2)
                                                       for k in ("audio", "text", "image") if any(r["input"] == k for r in scored)},
                     "stage_medians": stage_med,
-                    "note": "laptop CPU (no GPU); perception latency of cached stages is from their first run"},
+                    "note": f"{_hardware()}; perception latency of cached stages is from their first run"},
     }
 
 

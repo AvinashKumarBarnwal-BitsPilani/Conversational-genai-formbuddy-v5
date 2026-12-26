@@ -131,7 +131,11 @@ import os
 if not os.path.exists("/content/funsd/dataset"):
     !wget -q https://guillaumejaume.github.io/FUNSD/dataset.zip -O /content/funsd.zip && unzip -q /content/funsd.zip -d /content/funsd
 os.environ.update({"FORMBUDDY_PROFILE": "colab", "FUNSD_DIR": "/content/funsd/dataset", "HF_HOME": "/content/hf",
-                   "OLLAMA_HOST": "http://localhost:11434", "GRADIO_ANALYTICS_ENABLED": "False"})
+                   "OLLAMA_HOST": "http://localhost:11434", "GRADIO_ANALYTICS_ENABLED": "False",
+                   # no progress-bar widgets: Colab does not save widget state, so a downloaded notebook would show
+                   # "Could not render content for application/vnd.jupyter.widget-view+json" in place of them
+                   "HF_HUB_DISABLE_PROGRESS_BARS": "1", "TQDM_DISABLE": "1", "TRANSFORMERS_VERBOSITY": "error",
+                   "HF_HUB_VERBOSITY": "error"})
 with open(".env", "w") as f:  # the scripts read .env too
     f.write("\n".join(f"{k}={os.environ[k]}" for k in ("FORMBUDDY_PROFILE", "FUNSD_DIR", "HF_HOME", "OLLAMA_HOST")) + "\n")
 !ls /content/funsd/dataset
@@ -241,6 +245,11 @@ _ = turn("📷 photo of a fax cover sheet", perception=perceive_turn(image=form,
          image=form, image_name="fax.png")
 """)
 code(r"""
+# REPAIR (R3): "this box" with no tap and no box named yet -> numbered boxes on the image; the user answers "3"
+_ = turn("⌨️ 'What goes in this box?' (no tap)", text="What goes in this box?")
+_ = turn("⌨️ '3'", text="3")
+""")
+code(r"""
 # HEAR + GROUND + ACT: a Hindi voice question with a tap on the DATE box
 _ = turn("🎤 hi01 'इस बॉक्स में क्या लिखना है?' + tap on DATE",
          perception=perceive_turn(audio=clip("hi01"), write_trace=False, run_id="colab-demo"), tap=(207, 424))
@@ -253,11 +262,6 @@ code(r"""
 # ACT (parallel tools): two boxes in one English voice question
 _ = turn("🎤 en04 'What do I write in the fax number and phone number boxes?'",
          perception=perceive_turn(audio=clip("en04"), write_trace=False, run_id="colab-demo"))
-""")
-code(r"""
-# REPAIR: "this box" without a tap -> numbered boxes; the user answers "3"
-_ = turn("⌨️ 'What goes in this box?' (no tap)", text="What goes in this box?")
-_ = turn("⌨️ '3'", text="3")
 """)
 code(r"""
 # REPAIR: a blurred photo -> guided retake
