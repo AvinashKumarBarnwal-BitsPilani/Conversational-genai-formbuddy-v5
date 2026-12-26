@@ -1,7 +1,7 @@
 """Screen side of a reply: the form with the referenced box(es) marked, and a details table built from the evidence."""
 from __future__ import annotations
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from formbuddy.grounding.evidence import EvidenceStore
 
@@ -19,9 +19,29 @@ def _font(size: int) -> ImageFont.ImageFont:
     return ImageFont.load_default()
 
 
-def marked_image(img: Image.Image, highlights: list[dict]) -> Image.Image:
-    """Copy of the form with each highlighted field: red label outline, translucent blue value box, number badge."""
-    base = img.convert("RGB")
+def redact_boxes(img: Image.Image, boxes: list) -> Image.Image:
+    """Copy of the image with each box blurred until it is unreadable (names, phone numbers on a shown form).
+
+    Submission rule 4: names and phone numbers are redacted in screenshots too, not only in text. Best effort: it covers
+    the value boxes FormBuddy found; a value it never located stays as printed.
+    """
+    out = img.convert("RGB").copy()
+    for b in boxes:
+        x0, y0, x1, y1 = (max(0, int(b[0]) - 2), max(0, int(b[1]) - 2), min(out.width, int(b[2]) + 2), min(out.height, int(b[3]) + 2))
+        if x1 - x0 < 2 or y1 - y0 < 2:
+            continue
+        region = out.crop((x0, y0, x1, y1))
+        small = region.resize((max(1, (x1 - x0) // 10), max(1, (y1 - y0) // 10)), Image.Resampling.BILINEAR)
+        out.paste(small.resize(region.size, Image.Resampling.NEAREST).filter(ImageFilter.GaussianBlur(3)), (x0, y0))
+    return out
+
+
+def marked_image(img: Image.Image, highlights: list[dict], redact: list | None = None) -> Image.Image:
+    """Copy of the form with each highlighted field: red label outline, translucent blue value box, number badge.
+
+    redact: value boxes to blur first (PII fields: names, phones, fax, email, address), so the screen shows no PII.
+    """
+    base = redact_boxes(img, redact) if redact else img.convert("RGB")
     overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(overlay)
     w = max(2, base.width // 300)
