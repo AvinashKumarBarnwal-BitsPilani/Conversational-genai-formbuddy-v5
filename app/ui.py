@@ -1,9 +1,10 @@
 """FormBuddy basic web UI (Gradio): speak or type, share a form photo, tap a box; hear the gist, see the details.
 
 Run on the laptop:   python app/ui.py            -> http://127.0.0.1:7860
-Run in Colab:        python app/ui.py --share    (public gradio link)
-"Fast mode" (laptop CPU): a FUNSD form is described from its ground-truth answer key instead of running the
-VLM (about 5 min per form on CPU); any other photo always goes through the real pipeline.
+Run in Colab:        notebook section 6 (Colab's own link; GRADIO_ROOT_PATH set to it so images and audio load)
+"Fast mode" (laptop CPU only): a FUNSD form is described from its ground-truth answer key instead of running the
+VLM (about 3-5 min per form on CPU); any other photo always goes through the real pipeline. It is ticked by default
+only when there is no GPU: on a GPU (Colab T4) every photo goes through the real VLM.
 """
 from __future__ import annotations
 
@@ -47,6 +48,16 @@ def funsd_index() -> dict[str, str]:
     from formbuddy.data.funsd import iter_forms
 
     return {pixel_hash(f.image_path): f.doc_id for f in iter_forms()}
+
+
+def has_gpu() -> bool:
+    """True when a CUDA GPU is present: then the UI runs the real VLM on every photo by default (fast mode off)."""
+    try:
+        import torch
+
+        return torch.cuda.is_available()
+    except ImportError:
+        return False
 
 
 def new_session() -> dict:
@@ -165,7 +176,7 @@ def build_ui() -> gr.Blocks:
             with gr.Column(scale=1):
                 photo = gr.Image(label="1 · Upload the form photo", type="filepath", sources=["upload", "clipboard"],
                                  format="png")  # lossless: gradio's default webp would change the pixels
-                fast = gr.Checkbox(value=True, label="Fast mode on CPU (FUNSD answer key instead of the VLM for FUNSD forms)")
+                fast = gr.Checkbox(value=not has_gpu(), label="Fast mode on CPU (FUNSD answer key instead of the VLM for FUNSD forms)")
                 tap_note = gr.Markdown("")
                 mic = gr.Audio(label="2 · Speak (sent when you stop recording)", sources=["microphone", "upload"], type="filepath")
                 text = gr.Textbox(label="…or type", placeholder="इस बॉक्स में क्या लिखना है? / What goes in this box?")
